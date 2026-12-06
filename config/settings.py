@@ -22,6 +22,10 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
 SISAM_APP_NAME = env("SISAM_APP_NAME", default="SISAM")
+SISAM_APP_DESCRIPTION = env(
+    "SISAM_APP_DESCRIPTION",
+    default="Sistema Integral para el Seguimiento del Programa Articulación con la Educación Media",
+)
 
 # ---------------------------------------------------------------------------
 # Aplicaciones
