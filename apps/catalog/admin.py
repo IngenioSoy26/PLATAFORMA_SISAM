@@ -33,8 +33,17 @@ class TrainingProgramAdmin(admin.ModelAdmin):
 
 @admin.register(Competency)
 class CompetencyAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "program", "hours", "sort_order", "is_active")
-    list_filter = ("program", "is_active")
+    list_display = (
+        "code",
+        "name",
+        "program",
+        "competency_type",
+        "counts_instructor_hours",
+        "hours",
+        "sort_order",
+        "is_active",
+    )
+    list_filter = ("program", "competency_type", "is_active")
     search_fields = ("name", "code")
     inlines = [LearningOutcomeInline]
 
@@ -85,9 +94,18 @@ class PromotionAdmin(admin.ModelAdmin):
 
 @admin.register(Assignment)
 class AssignmentAdmin(admin.ModelAdmin):
-    list_display = ("promotion", "competency", "instructor", "is_active")
-    list_filter = ("is_active", "promotion", "instructor")
-    search_fields = ("promotion__code", "competency__code")
+    list_display = (
+        "promotion",
+        "outcome",
+        "instructor",
+        "year",
+        "grade",
+        "sort_order",
+        "hours",
+        "is_active",
+    )
+    list_filter = ("is_active", "promotion", "instructor", "year")
+    search_fields = ("promotion__code", "outcome__code")
 
 
 @admin.register(Learner)

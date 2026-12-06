@@ -6,6 +6,7 @@ resultados de aprendizaje, fichas, asignaciones y aprendices.
 from django.conf import settings
 from django.db import models
 
+from apps.core import catalogs
 from apps.core.models import ActivatableModel, TimeStampedModel
 
 
@@ -74,6 +75,18 @@ class Competency(TimeStampedModel, ActivatableModel):
     code = models.CharField("codigo", max_length=40)
     name = models.CharField("nombre", max_length=300)
     hours = models.PositiveIntegerField("horas", default=0)
+    competency_type = models.ForeignKey(
+        "core.CatalogItem",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="tipo de competencia",
+        limit_choices_to={"catalog__code": catalogs.TIPO_COMPETENCIA},
+    )
+    counts_instructor_hours = models.BooleanField(
+        "cuenta horas del instructor", default=True
+    )
     sort_order = models.PositiveIntegerField("orden", default=0)
 
     class Meta:
@@ -160,7 +173,12 @@ class Promotion(TimeStampedModel, ActivatableModel):
 
 
 class Assignment(TimeStampedModel, ActivatableModel):
-    """Asignacion de una competencia de una ficha a un instructor."""
+    """Asignacion del plan de trabajo.
+
+    Vincula un resultado de aprendizaje (RA) de una ficha con el instructor que
+    lo desarrolla, indicando el ano, el orden de ejecucion y las horas. Varias
+    asignaciones de una misma ficha pueden corresponder a instructores distintos.
+    """
 
     promotion = models.ForeignKey(
         Promotion,
@@ -168,32 +186,39 @@ class Assignment(TimeStampedModel, ActivatableModel):
         related_name="assignments",
         verbose_name="ficha",
     )
-    competency = models.ForeignKey(
-        Competency,
+    outcome = models.ForeignKey(
+        LearningOutcome,
         on_delete=models.CASCADE,
         related_name="assignments",
-        verbose_name="competencia",
+        verbose_name="resultado de aprendizaje",
     )
     instructor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="assignments",
-        verbose_name="instructor",
+        verbose_name="instructor responsable",
     )
+    year = models.PositiveSmallIntegerField("ano", null=True, blank=True)
+    grade = models.CharField("grado", max_length=40, blank=True)
+    sort_order = models.PositiveIntegerField("orden de ejecucion", default=0)
+    hours = models.DecimalField("horas", max_digits=6, decimal_places=2, default=0)
 
     class Meta:
-        verbose_name = "asignacion"
-        verbose_name_plural = "asignaciones"
-        ordering = ("promotion", "competency")
+        verbose_name = "asignacion del plan de trabajo"
+        verbose_name_plural = "asignaciones del plan de trabajo"
+        ordering = ("promotion", "sort_order", "outcome")
         constraints = [
             models.UniqueConstraint(
-                fields=["promotion", "competency"],
-                name="uniq_asignacion_ficha_competencia",
+                fields=["promotion", "outcome"],
+                name="uniq_asignacion_ficha_ra",
             )
         ]
 
     def __str__(self):
-        return f"{self.promotion.code} · {self.competency.code} · {self.instructor}"
+        instructor = self.instructor or "POR DEFINIR"
+        return f"{self.promotion.code} · {self.outcome.code} · {instructor}"
 
 
 class Learner(TimeStampedModel):

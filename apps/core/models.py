@@ -87,6 +87,24 @@ class CatalogItem(TimeStampedModel, ActivatableModel):
         return self.name
 
 
+class Holiday(models.Model):
+    """Dia festivo del calendario (configurable; por defecto Colombia).
+
+    Se usa para no programar ni contar clases en dias no habiles.
+    """
+
+    date = models.DateField("fecha", unique=True)
+    name = models.CharField("nombre", max_length=150)
+
+    class Meta:
+        verbose_name = "festivo"
+        verbose_name_plural = "festivos"
+        ordering = ("date",)
+
+    def __str__(self):
+        return f"{self.date:%d/%m/%Y} · {self.name}"
+
+
 class AuditLog(models.Model):
     """Bitacora de acciones relevantes del sistema."""
 

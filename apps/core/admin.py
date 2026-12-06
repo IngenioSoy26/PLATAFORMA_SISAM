@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AuditLog, Catalog, CatalogItem, SystemSetting
+from .models import AuditLog, Catalog, CatalogItem, Holiday, SystemSetting
 
 
 @admin.register(SystemSetting)
@@ -26,6 +26,13 @@ class CatalogItemAdmin(admin.ModelAdmin):
     list_display = ("name", "catalog", "code", "sort_order", "is_active")
     list_filter = ("catalog", "is_active")
     search_fields = ("name", "code")
+
+
+@admin.register(Holiday)
+class HolidayAdmin(admin.ModelAdmin):
+    list_display = ("date", "name")
+    search_fields = ("name",)
+    ordering = ("date",)
 
 
 @admin.register(AuditLog)
