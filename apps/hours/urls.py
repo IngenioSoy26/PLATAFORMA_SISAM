@@ -21,4 +21,35 @@ urlpatterns = [
         views.assignment_delete,
         name="assignment_delete",
     ),
+    # Reporte mensual de horas (instructor)
+    path("reportes/", views.report_list, name="report_list"),
+    path("reportes/abrir/", views.report_open, name="report_open"),
+    path("reportes/<int:pk>/", views.report_detail, name="report_detail"),
+    path("reportes/<int:pk>/sugerir/", views.report_suggest, name="report_suggest"),
+    path(
+        "reportes/<int:pk>/formacion/nueva/",
+        views.report_row_create,
+        name="report_row_create",
+    ),
+    path(
+        "reportes/<int:pk>/formacion/<int:row_pk>/eliminar/",
+        views.report_row_delete,
+        name="report_row_delete",
+    ),
+    path(
+        "reportes/<int:pk>/seguimiento/guardar/",
+        views.followup_save,
+        name="followup_save",
+    ),
+    path(
+        "reportes/<int:pk>/novedades/nueva/",
+        views.novedad_create,
+        name="novedad_create",
+    ),
+    path(
+        "reportes/<int:pk>/novedades/<int:entry_pk>/eliminar/",
+        views.novedad_delete,
+        name="novedad_delete",
+    ),
+    path("reportes/<int:pk>/enviar/", views.report_submit, name="report_submit"),
 ]

@@ -5,8 +5,11 @@ from django.urls import reverse
 
 from apps.accounts.forms import SisamFormMixin
 from apps.catalog.models import Assignment, LearningOutcome, Promotion
+from apps.core import catalogs
+from apps.core.models import CatalogItem
 
-from .models import Contract, ScheduleBlock
+from .models import ActivityEntry, Contract, FollowUpRow, ReportRow, ScheduleBlock
+from .services import horas_disponibles
 
 
 class ScheduleBlockForm(SisamFormMixin, forms.ModelForm):
@@ -135,3 +138,109 @@ class AssignmentForm(SisamFormMixin, forms.ModelForm):
                 {"outcome": "El resultado no pertenece al programa de la ficha."}
             )
         return cleaned
+
+
+class ReportRowForm(SisamFormMixin, forms.ModelForm):
+    """Linea de formacion del reporte: ficha + resultado + horas ejecutadas.
+
+    El select de resultados se carga segun la ficha elegida (HTMX) y las horas
+    se limitan a las disponibles para no sobre-ejecutar el resultado.
+    """
+
+    class Meta:
+        model = ReportRow
+        fields = ("promotion", "outcome", "hours", "note")
+
+    def __init__(self, *args, instructor=None, report=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instructor = instructor
+        self.report = report
+        promotions = Promotion.objects.filter(is_active=True).select_related("program")
+        if instructor is not None:
+            propias = promotions.filter(assignments__instructor=instructor).distinct()
+            if propias.exists():
+                promotions = propias
+        self.fields["promotion"].queryset = promotions
+        self.fields["promotion"].empty_label = "Seleccione una ficha"
+
+        promotion = None
+        if self.is_bound:
+            promotion_id = self.data.get("promotion")
+            if promotion_id:
+                promotion = promotions.filter(pk=promotion_id).first()
+        elif self.instance and self.instance.pk:
+            promotion = self.instance.promotion
+
+        if promotion:
+            self.fields["outcome"].queryset = LearningOutcome.objects.filter(
+                competency__program=promotion.program
+            ).select_related("competency")
+        else:
+            self.fields["outcome"].queryset = LearningOutcome.objects.none()
+        self.fields["outcome"].empty_label = "Seleccione un resultado"
+
+        self.fields["promotion"].widget.attrs.update(
+            {
+                "hx-get": reverse("hours:assignment_outcomes"),
+                "hx-target": "#id_outcome",
+                "hx-swap": "innerHTML",
+                "hx-trigger": "change",
+            }
+        )
+        self.aplicar_estilos()
+
+    def clean(self):
+        cleaned = super().clean()
+        promotion = cleaned.get("promotion")
+        outcome = cleaned.get("outcome")
+        hours = cleaned.get("hours") or 0
+        if promotion and outcome:
+            if outcome.competency.program_id != promotion.program_id:
+                raise ValidationError(
+                    {"outcome": "El resultado no pertenece al programa de la ficha."}
+                )
+            disponible = horas_disponibles(promotion, outcome, exclude_report=self.report)
+            if hours > disponible:
+                raise ValidationError(
+                    {
+                        "hours": (
+                            f"Solo quedan {disponible} h disponibles de este resultado; "
+                            "no se puede sobre-ejecutar."
+                        )
+                    }
+                )
+        return cleaned
+
+
+class FollowUpRowForm(SisamFormMixin, forms.ModelForm):
+    """Horas de seguimiento de una ficha (una linea por ficha)."""
+
+    class Meta:
+        model = FollowUpRow
+        fields = ("promotion", "hours", "note")
+        widgets = {"promotion": forms.HiddenInput()}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["promotion"].queryset = Promotion.objects.all()
+        self.aplicar_estilos()
+
+
+class ActivityEntryForm(SisamFormMixin, forms.ModelForm):
+    """Novedad u otra actividad del instructor (tipo configurable)."""
+
+    class Meta:
+        model = ActivityEntry
+        fields = ("activity_type", "date", "hours", "justification")
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date"}),
+            "justification": forms.Textarea(attrs={"rows": 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["activity_type"].queryset = CatalogItem.objects.filter(
+            catalog__code=catalogs.TIPO_NOVEDAD, is_active=True
+        )
+        self.fields["activity_type"].empty_label = "Seleccione un tipo"
+        self.aplicar_estilos()

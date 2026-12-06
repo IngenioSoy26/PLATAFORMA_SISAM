@@ -11,8 +11,27 @@ from apps.accounts.models import User
 from apps.catalog.models import Assignment, LearningOutcome, Promotion
 from apps.core.models import Holiday
 
-from .forms import AssignmentForm, ContractForm, ScheduleBlockForm
-from .models import ScheduleBlock
+from .forms import (
+    ActivityEntryForm,
+    AssignmentForm,
+    ContractForm,
+    FollowUpRowForm,
+    ReportRowForm,
+    ScheduleBlockForm,
+)
+from .models import (
+    ActivityEntry,
+    FollowUpRow,
+    MonthlyReport,
+    ReportRow,
+    ScheduleBlock,
+)
+from .services import (
+    factor_seguimiento,
+    horas_programadas,
+    sugerir_formacion,
+    sugerir_seguimiento,
+)
 
 
 def _periodo_actual():
@@ -220,3 +239,252 @@ def assignment_outcomes(request):
         "hours/partials/outcome_options.html",
         {"outcomes": outcomes},
     )
+
+
+# ---------------------------------------------------------------------------
+# Reporte mensual de horas (instructor)
+# ---------------------------------------------------------------------------
+def _reporte_editable(reporte):
+    """El reporte solo se edita mientras esta en borrador o devuelto."""
+    return reporte.status in ("BORRADOR", "DEVUELTO")
+
+
+def _contexto_reporte(reporte, formacion_form=None, novedad_form=None):
+    instructor = reporte.instructor
+    periodo = reporte.period
+    filas = reporte.rows.select_related(
+        "promotion", "promotion__program", "outcome", "outcome__competency"
+    ).order_by("promotion__code", "outcome__competency__sort_order", "outcome__sort_order")
+    seguimientos = {f.promotion_id: f for f in reporte.followups.select_related("promotion")}
+    novedades = reporte.activities.select_related("activity_type").order_by("date")
+
+    programadas = horas_programadas(instructor, periodo)
+    sugeridos = sugerir_seguimiento(instructor, periodo)
+    promociones = {
+        p.pk: p for p in Promotion.objects.filter(pk__in=programadas.keys())
+    }
+    fichas_seguimiento = []
+    for promotion_id, horas in programadas.items():
+        promocion = promociones.get(promotion_id)
+        if promocion is None:
+            continue
+        fila = seguimientos.get(promotion_id)
+        fichas_seguimiento.append(
+            {
+                "promotion": promocion,
+                "programadas": round(horas, 2),
+                "sugeridas": sugeridos.get(promotion_id, 0),
+                "horas": fila.hours if fila else "",
+                "note": fila.note if fila else "",
+            }
+        )
+
+    contrato = reporte.contract or instructor.contracts.order_by("-start_date").first()
+    return {
+        "reporte": reporte,
+        "instructor": instructor,
+        "periodo": periodo,
+        "filas": filas,
+        "fichas_seguimiento": fichas_seguimiento,
+        "novedades": novedades,
+        "formacion_form": formacion_form
+        or ReportRowForm(instructor=instructor, report=reporte),
+        "novedad_form": novedad_form or ActivityEntryForm(),
+        "contrato": contrato,
+        "seguimiento_factor": factor_seguimiento(),
+        "editable": _reporte_editable(reporte),
+        "total_formacion": reporte.training_hours,
+        "total_seguimiento": reporte.followup_hours,
+        "total_novedades": reporte.activity_hours,
+        "total_horas": reporte.total_hours,
+    }
+
+
+@login_required
+def report_list(request):
+    """Reportes mensuales del instructor autenticado."""
+    periodo = _periodo_valido(request.GET.get("periodo"))
+    reportes = (
+        MonthlyReport.objects.filter(instructor=request.user)
+        .select_related("contract")
+        .order_by("-period")
+    )
+    return render(
+        request,
+        "hours/report_list.html",
+        {
+            "reportes": reportes,
+            "periodo": periodo,
+            "actual": reportes.filter(period=periodo).first(),
+        },
+    )
+
+
+@login_required
+def report_detail(request, pk):
+    """Detalle del reporte: formacion, seguimiento y novedades."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    return render(request, "hours/report_detail.html", _contexto_reporte(reporte))
+
+
+@login_required
+@require_POST
+def report_open(request):
+    """Abre (o crea) el reporte del instructor para un periodo."""
+    periodo = _periodo_valido(request.POST.get("periodo"))
+    contrato = request.user.contracts.order_by("-start_date").first()
+    reporte, creado = MonthlyReport.objects.get_or_create(
+        instructor=request.user, period=periodo, defaults={"contract": contrato}
+    )
+    if creado:
+        messages.success(request, f"Reporte de {periodo} creado.")
+    return redirect("hours:report_detail", pk=reporte.pk)
+
+
+@login_required
+@require_POST
+def report_suggest(request, pk):
+    """Pre-llena la formacion desde el horario concertado, sin sobre-ejecutar."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    if not _reporte_editable(reporte):
+        messages.error(request, "Este reporte ya no se puede editar.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    creadas = 0
+    for sugerencia in sugerir_formacion(
+        request.user, reporte.period, exclude_report=reporte
+    ):
+        _, creado = ReportRow.objects.update_or_create(
+            report=reporte,
+            promotion=sugerencia["promotion"],
+            outcome=sugerencia["outcome"],
+            defaults={"hours": sugerencia["hours"]},
+        )
+        if creado:
+            creadas += 1
+    if creadas:
+        messages.success(request, f"Formacion sugerida desde el horario ({creadas} lineas).")
+    else:
+        messages.info(request, "No hay horas de horario por distribuir en este periodo.")
+    return redirect("hours:report_detail", pk=reporte.pk)
+
+
+@login_required
+@require_POST
+def report_row_create(request, pk):
+    """Agrega (o actualiza) una linea de formacion del reporte."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    if not _reporte_editable(reporte):
+        messages.error(request, "Este reporte ya no se puede editar.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    form = ReportRowForm(request.POST, instructor=request.user, report=reporte)
+    if form.is_valid():
+        fila = form.save(commit=False)
+        fila.report = reporte
+        existente = ReportRow.objects.filter(
+            report=reporte, promotion=fila.promotion, outcome=fila.outcome
+        ).first()
+        if existente:
+            existente.hours = fila.hours
+            existente.note = fila.note
+            existente.save()
+        else:
+            fila.save()
+        messages.success(request, "Linea de formacion guardada.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    messages.error(request, "Revisa los datos de la linea de formacion.")
+    return render(
+        request,
+        "hours/report_detail.html",
+        _contexto_reporte(reporte, formacion_form=form),
+    )
+
+
+@login_required
+@require_POST
+def report_row_delete(request, pk, row_pk):
+    """Elimina una linea de formacion del reporte."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    if not _reporte_editable(reporte):
+        messages.error(request, "Este reporte ya no se puede editar.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    ReportRow.objects.filter(pk=row_pk, report=reporte).delete()
+    messages.success(request, "Linea de formacion eliminada.")
+    return redirect("hours:report_detail", pk=reporte.pk)
+
+
+@login_required
+@require_POST
+def followup_save(request, pk):
+    """Guarda las horas de seguimiento de una ficha."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    if not _reporte_editable(reporte):
+        messages.error(request, "Este reporte ya no se puede editar.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    form = FollowUpRowForm(request.POST)
+    if form.is_valid():
+        FollowUpRow.objects.update_or_create(
+            report=reporte,
+            promotion=form.cleaned_data["promotion"],
+            defaults={
+                "hours": form.cleaned_data["hours"],
+                "note": form.cleaned_data["note"],
+            },
+        )
+        messages.success(request, "Seguimiento guardado.")
+    else:
+        messages.error(request, "Revisa las horas de seguimiento.")
+    return redirect("hours:report_detail", pk=reporte.pk)
+
+
+@login_required
+@require_POST
+def novedad_create(request, pk):
+    """Registra una novedad u otra actividad del mes."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    if not _reporte_editable(reporte):
+        messages.error(request, "Este reporte ya no se puede editar.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    form = ActivityEntryForm(request.POST)
+    if form.is_valid():
+        novedad = form.save(commit=False)
+        novedad.report = reporte
+        novedad.save()
+        messages.success(request, "Novedad registrada.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    messages.error(request, "Revisa los datos de la novedad.")
+    return render(
+        request,
+        "hours/report_detail.html",
+        _contexto_reporte(reporte, novedad_form=form),
+    )
+
+
+@login_required
+@require_POST
+def novedad_delete(request, pk, entry_pk):
+    """Elimina una novedad del reporte."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    if not _reporte_editable(reporte):
+        messages.error(request, "Este reporte ya no se puede editar.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    ActivityEntry.objects.filter(pk=entry_pk, report=reporte).delete()
+    messages.success(request, "Novedad eliminada.")
+    return redirect("hours:report_detail", pk=reporte.pk)
+
+
+@login_required
+@require_POST
+def report_submit(request, pk):
+    """Envia el reporte a revision del coordinador."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk, instructor=request.user)
+    if not _reporte_editable(reporte):
+        messages.error(request, "Este reporte ya fue enviado.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    if reporte.total_hours <= 0:
+        messages.error(request, "El reporte no tiene horas registradas.")
+        return redirect("hours:report_detail", pk=reporte.pk)
+    reporte.status = "POR REVISAR"
+    reporte.submitted_at = timezone.localdate()
+    reporte.save(update_fields=["status", "submitted_at", "updated_at"])
+    messages.success(request, "Reporte enviado a revision del coordinador.")
+    return redirect("hours:report_detail", pk=reporte.pk)

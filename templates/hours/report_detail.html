@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Reporte {{ periodo }} · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'hours:report_list' %}?periodo={{ periodo }}" class="text-xs font-medium text-sena-greenDark hover:underline">&larr; Reportes</a>
+  <div class="mt-1 flex flex-wrap items-center gap-3">
+    <h1 class="text-2xl font-bold text-sena-blue">Reporte de horas · {{ periodo }}</h1>
+    <span class="rounded-full px-3 py-1 text-xs font-semibold text-white
+      {% if reporte.status == 'APROBADO' %}bg-sena-green
+      {% elif reporte.status == 'POR REVISAR' %}bg-sena-yellow text-sena-blue
+      {% elif reporte.status == 'DEVUELTO' %}bg-sena-purple
+      {% else %}bg-slate-400{% endif %}">
+      {{ reporte.get_status_display }}
+    </span>
+  </div>
+  <p class="text-sm text-slate-600">{{ instructor.display_name }} · Contrato: {% if contrato %}{{ contrato.start_date|date:"d/m/Y" }} a {{ contrato.end_date|date:"d/m/Y"|default:"sin fin" }}{% else %}sin contrato{% endif %}</p>
+</div>
+
+{% if not editable %}
+  <div class="mb-6 rounded-lg border-l-4 border-sena-yellow bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
+    Este reporte está en estado <strong>{{ reporte.get_status_display }}</strong>; solo se puede consultar.
+  </div>
+{% endif %}
+
+<div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Formación</p>
+    <p class="text-2xl font-bold text-sena-blue">{{ total_formacion }}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Seguimiento</p>
+    <p class="text-2xl font-bold text-sena-blue">{{ total_seguimiento }}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Novedades</p>
+    <p class="text-2xl font-bold text-sena-blue">{{ total_novedades }}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Total del mes</p>
+    <p class="text-2xl font-bold text-sena-greenDark">{{ total_horas }}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Horas del contrato</p>
+    <p class="text-2xl font-bold text-sena-blue">{% if contrato %}{{ contrato.total_hours }}{% else %}—{% endif %}</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+  {# ============================ Columna principal ============================ #}
+  <div class="space-y-6 lg:col-span-2">
+
+    {# ----------------------------- Formación ----------------------------- #}
+    <div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
+        <div>
+          <h2 class="text-base font-semibold text-sena-blue">Formación</h2>
+          <p class="text-xs text-slate-500">Horas ejecutadas por ficha y resultado de aprendizaje.</p>
+        </div>
+        {% if editable %}
+          <form method="post" action="{% url 'hours:report_suggest' reporte.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="rounded-lg border border-sena-green px-3 py-1 text-xs font-semibold text-sena-greenDark hover:bg-sena-gray">
+              Sugerir desde el horario
+            </button>
+          </form>
+        {% endif %}
+      </div>
+      <table class="w-full text-left text-sm">
+        <thead class="bg-sena-gray text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Ficha</th>
+            <th class="px-4 py-3">Resultado de aprendizaje</th>
+            <th class="px-4 py-3 text-center">Horas</th>
+            <th class="px-4 py-3">Observación</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for fila in filas %}
+            <tr class="hover:bg-sena-gray/50">
+              <td class="px-4 py-3">
+                <span class="font-semibold text-sena-blue">FICHA {{ fila.promotion.code }}</span>
+                <span class="block text-xs text-slate-500">{{ fila.promotion.program.name }}</span>
+              </td>
+              <td class="px-4 py-3">
+                <span class="text-slate-700">{{ fila.outcome.competency.code }} · {{ fila.outcome.code }}</span>
+                <span class="block text-xs text-slate-500">{{ fila.outcome.name }}</span>
+              </td>
+              <td class="px-4 py-3 text-center font-semibold text-sena-blue">{{ fila.hours }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ fila.note|default:"—" }}</td>
+              <td class="px-4 py-3 text-right">
+                {% if editable %}
+                  <form method="post" action="{% url 'hours:report_row_delete' reporte.pk fila.pk %}"
+                        onsubmit="return confirm('¿Eliminar esta línea de formación?');">
+                    {% csrf_token %}
+                    <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-sena-blue hover:bg-sena-gray">
+                      Eliminar
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">
+                Aún no hay horas de formación. Usa "Sugerir desde el horario" o agrega una línea.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if editable %}
+        <div class="border-t border-slate-100 px-5 py-4">
+          <h3 class="mb-1 text-sm font-semibold text-sena-blue">Agregar línea de formación</h3>
+          <p class="mb-3 text-xs text-slate-500">Elige la ficha; los resultados se filtran por su programa. No se permite sobre-ejecutar el resultado.</p>
+          <form method="post" action="{% url 'hours:report_row_create' reporte.pk %}" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {% csrf_token %}
+            {% if formacion_form.non_field_errors %}
+              <div class="sm:col-span-2 rounded-lg border-l-4 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {{ formacion_form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ formacion_form.promotion.id_for_label }}">Ficha</label>
+              {{ formacion_form.promotion }}
+              {% if formacion_form.promotion.errors %}<p class="mt-1 text-xs text-red-600">{{ formacion_form.promotion.errors|striptags }}</p>{% endif %}
+            </div>
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ formacion_form.outcome.id_for_label }}">Resultado de aprendizaje</label>
+              {{ formacion_form.outcome }}
+              {% if formacion_form.outcome.errors %}<p class="mt-1 text-xs text-red-600">{{ formacion_form.outcome.errors|striptags }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ formacion_form.hours.id_for_label }}">Horas</label>
+              {{ formacion_form.hours }}
+              {% if formacion_form.hours.errors %}<p class="mt-1 text-xs text-red-600">{{ formacion_form.hours.errors|striptags }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ formacion_form.note.id_for_label }}">Observación</label>
+              {{ formacion_form.note }}
+              {% if formacion_form.note.errors %}<p class="mt-1 text-xs text-red-600">{{ formacion_form.note.errors|striptags }}</p>{% endif %}
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="btn-sena w-full">Guardar línea</button>
+            </div>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+
+    {# ----------------------------- Novedades ----------------------------- #}
+    <div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-5 py-3">
+        <h2 class="text-base font-semibold text-sena-blue">Novedades y otras actividades</h2>
+        <p class="text-xs text-slate-500">Preparación de clases, incapacidades, licencias, actividades culturales, etc.</p>
+      </div>
+      <table class="w-full text-left text-sm">
+        <thead class="bg-sena-gray text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Fecha</th>
+            <th class="px-4 py-3">Tipo</th>
+            <th class="px-4 py-3 text-center">Horas</th>
+            <th class="px-4 py-3">Justificación</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for novedad in novedades %}
+            <tr class="hover:bg-sena-gray/50">
+              <td class="px-4 py-3 text-slate-700">{{ novedad.date|date:"d/m/Y"|default:"—" }}</td>
+              <td class="px-4 py-3 font-medium text-sena-blue">{{ novedad.activity_type.name }}</td>
+              <td class="px-4 py-3 text-center font-semibold text-sena-blue">{{ novedad.hours }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ novedad.justification|default:"—" }}</td>
+              <td class="px-4 py-3 text-right">
+                {% if editable %}
+                  <form method="post" action="{% url 'hours:novedad_delete' reporte.pk novedad.pk %}"
+                        onsubmit="return confirm('¿Eliminar esta novedad?');">
+                    {% csrf_token %}
+                    <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-sena-blue hover:bg-sena-gray">
+                      Eliminar
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">Sin novedades registradas.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if editable %}
+        <div class="border-t border-slate-100 px-5 py-4">
+          <h3 class="mb-3 text-sm font-semibold text-sena-blue">Registrar novedad</h3>
+          <form method="post" action="{% url 'hours:novedad_create' reporte.pk %}" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {% csrf_token %}
+            {% if novedad_form.non_field_errors %}
+              <div class="sm:col-span-2 rounded-lg border-l-4 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {{ novedad_form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ novedad_form.activity_type.id_for_label }}">Tipo</label>
+              {{ novedad_form.activity_type }}
+              {% if novedad_form.activity_type.errors %}<p class="mt-1 text-xs text-red-600">{{ novedad_form.activity_type.errors|striptags }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ novedad_form.date.id_for_label }}">Fecha</label>
+              {{ novedad_form.date }}
+              {% if novedad_form.date.errors %}<p class="mt-1 text-xs text-red-600">{{ novedad_form.date.errors|striptags }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ novedad_form.hours.id_for_label }}">Horas</label>
+              {{ novedad_form.hours }}
+              {% if novedad_form.hours.errors %}<p class="mt-1 text-xs text-red-600">{{ novedad_form.hours.errors|striptags }}</p>{% endif %}
+            </div>
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ novedad_form.justification.id_for_label }}">Justificación</label>
+              {{ novedad_form.justification }}
+              {% if novedad_form.justification.errors %}<p class="mt-1 text-xs text-red-600">{{ novedad_form.justification.errors|striptags }}</p>{% endif %}
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="btn-sena w-full">Registrar novedad</button>
+            </div>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ============================ Columna lateral ============================ #}
+  <aside class="space-y-6">
+
+    {# ----------------------------- Seguimiento ----------------------------- #}
+    <div class="rounded-2xl bg-white p-5 shadow-sm">
+      <h2 class="mb-1 text-base font-semibold text-sena-blue">Seguimiento</h2>
+      <p class="mb-4 text-xs text-slate-500">Horas de seguimiento por ficha. Se sugieren {{ seguimiento_factor }} h por semana con clase.</p>
+
+      {% for ficha in fichas_seguimiento %}
+        <form method="post" action="{% url 'hours:followup_save' reporte.pk %}" class="mb-4 rounded-xl border border-slate-100 p-3">
+          {% csrf_token %}
+          <input type="hidden" name="promotion" value="{{ ficha.promotion.pk }}">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-sena-blue">FICHA {{ ficha.promotion.code }}</span>
+            <span class="rounded-full bg-sena-gray px-2 py-0.5 text-xs text-slate-600">
+              Horario: {{ ficha.programadas }} h · Sugerido: {{ ficha.sugeridas }} h
+            </span>
+          </div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="hours-{{ ficha.promotion.pk }}">Horas de seguimiento</label>
+          <input type="number" step="0.5" min="0" name="hours" id="hours-{{ ficha.promotion.pk }}"
+                 value="{{ ficha.horas }}"
+                 {% if not editable %}disabled{% endif %}
+                 class="mb-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600">
+          <input type="text" name="note" value="{{ ficha.note }}" aria-label="Observación"
+                 {% if not editable %}disabled{% endif %}
+                 class="mb-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600">
+          {% if editable %}
+            <button type="submit" class="w-full rounded-lg border border-sena-green px-3 py-1.5 text-xs font-semibold text-sena-greenDark hover:bg-sena-gray">
+              Guardar seguimiento
+            </button>
+          {% endif %}
+        </form>
+      {% empty %}
+        <p class="text-xs text-slate-400">No hay fichas con horario en este periodo.</p>
+      {% endfor %}
+    </div>
+
+    {# ----------------------------- Enviar a revisión ----------------------------- #}
+    <div class="rounded-2xl bg-white p-5 shadow-sm">
+      <h2 class="mb-1 text-base font-semibold text-sena-blue">Enviar a revisión</h2>
+      <p class="mb-4 text-xs text-slate-500">Al enviar, el coordinador podrá revisar y aprobar el reporte.</p>
+      {% if editable %}
+        <form method="post" action="{% url 'hours:report_submit' reporte.pk %}"
+              onsubmit="return confirm('¿Enviar el reporte a revisión? No podrás editarlo hasta que sea devuelto.');">
+          {% csrf_token %}
+          <button type="submit" class="btn-sena w-full">Enviar a revisión</button>
+        </form>
+      {% else %}
+        <p class="text-sm text-slate-600">Enviado el {{ reporte.submitted_at|date:"d/m/Y"|default:"—" }}.</p>
+      {% endif %}
+    </div>
+  </aside>
+
+</div>
+{% endblock %}
