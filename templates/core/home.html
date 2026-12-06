@@ -7,14 +7,16 @@
 <p class="mb-6 text-sm text-slate-600">Bienvenido(a), {{ user.display_name }}.</p>
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-  <a href="{% url 'admin:index' %}"
+  {% if puede_gestionar_usuarios %}
+  <a href="{% url 'accounts:user_list' %}"
      class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-sena-blue">Cuentas</h2>
       <span class="rounded-full bg-sena-green px-3 py-1 text-xs font-semibold text-white">Usuarios</span>
     </div>
-    <p class="mt-2 text-sm text-slate-600">Personas, usuarios y roles configurables.</p>
+    <p class="mt-2 text-sm text-slate-600">Crea usuarios, asígnales roles y vincula su información personal.</p>
   </a>
+  {% endif %}
 
   <a href="{% url 'hours:schedule' %}"
      class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">

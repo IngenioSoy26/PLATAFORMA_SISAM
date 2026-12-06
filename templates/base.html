@@ -55,6 +55,9 @@
       <nav id="menu-principal"
            class="hidden w-full flex-col gap-1 text-sm md:flex md:w-auto md:flex-row md:items-center md:gap-1">
         <a href="{% url 'core:home' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Inicio</a>
+        {% if puede_gestionar_usuarios %}
+          <a href="{% url 'accounts:user_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Cuentas</a>
+        {% endif %}
         <a href="{% url 'hours:schedule' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Horario</a>
         <a href="{% url 'hours:report_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Reportes</a>
         <a href="{% url 'hours:contract_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Instructores</a>
