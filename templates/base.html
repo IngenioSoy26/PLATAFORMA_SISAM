@@ -30,6 +30,7 @@
   </script>
   <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
   <link rel="stylesheet" href="{% static 'css/sisam.css' %}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body class="flex min-h-screen flex-col bg-sena-gray text-sena-blue">
 
@@ -55,6 +56,9 @@
       <nav id="menu-principal"
            class="hidden w-full flex-col gap-1 text-sm md:flex md:w-auto md:flex-row md:items-center md:gap-1">
         <a href="{% url 'core:home' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Inicio</a>
+        {% if puede_ver_dashboard %}
+          <a href="{% url 'hours:dashboard' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Centro de mando</a>
+        {% endif %}
         {% if puede_gestionar_usuarios %}
           <a href="{% url 'accounts:user_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Cuentas</a>
         {% endif %}
@@ -102,5 +106,7 @@
       <span>{{ sisam_app_name }} · Servicio Nacional de Aprendizaje (SENA)</span>
     </div>
   </footer>
+
+  {% block extra_js %}{% endblock %}
 </body>
 </html>

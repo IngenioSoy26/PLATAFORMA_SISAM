@@ -7,6 +7,20 @@
 <p class="mb-6 text-sm text-slate-600">Bienvenido(a), {{ user.display_name }}.</p>
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% if puede_ver_dashboard %}
+  <a href="{% url 'hours:dashboard' %}"
+     class="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-sena-blue via-sena-blue to-sena-greenDark p-5 shadow-sm transition hover:shadow-lg sm:col-span-2 lg:col-span-3">
+    <div class="flex items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-widest text-sena-yellow">Coordinación</span>
+        <h2 class="mt-1 text-xl font-bold text-white">Centro de mando</h2>
+        <p class="mt-2 max-w-2xl text-sm text-white/80">Analítica de la operación: cumplimiento de contratos, avance por ficha, tendencia mensual y alertas para decidir con datos.</p>
+      </div>
+      <span class="hidden shrink-0 rounded-full bg-sena-yellow px-4 py-2 text-sm font-bold text-sena-blue sm:block">Abrir panel</span>
+    </div>
+  </a>
+  {% endif %}
+
   {% if puede_gestionar_usuarios %}
   <a href="{% url 'accounts:user_list' %}"
      class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">

@@ -7,8 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.accounts.models import User
-from apps.accounts.permissions import revision_required
+from apps.accounts.permissions import coordinador_required, revision_required
 from apps.catalog.models import Assignment, LearningOutcome, Promotion
 from apps.core.models import Holiday
 
@@ -28,10 +27,17 @@ from .models import (
     ScheduleBlock,
 )
 from .services import (
+    alertas_coordinacion,
+    avance_fichas,
+    distribucion_estados,
     factor_seguimiento,
     horas_programadas,
+    instructores_objetivo,
+    ranking_instructores,
+    resumen_periodo,
     sugerir_formacion,
     sugerir_seguimiento,
+    tendencia_periodos,
 )
 
 
@@ -101,15 +107,8 @@ def schedule_delete(request, pk):
 # Contrato y asignaciones (Coordinador)
 # ---------------------------------------------------------------------------
 def _instructores():
-    """Usuarios a gestionar como instructores.
-
-    Si existe el rol INSTRUCTOR y hay usuarios con el, se listan solo esos. Si
-    los roles aun no estan configurados, se listan todos los usuarios.
-    """
-    con_rol = User.objects.filter(roles__code="INSTRUCTOR").distinct()
-    if con_rol.exists():
-        return con_rol.order_by("person__first_lastname", "person__first_name")
-    return User.objects.all().order_by("person__first_lastname", "person__first_name")
+    """Usuarios a gestionar como instructores (ver services.instructores_objetivo)."""
+    return instructores_objetivo()
 
 
 def _contexto_detalle(instructor, contrato_form=None, asignacion_form=None):
@@ -560,3 +559,78 @@ def review_return(request, pk):
     )
     messages.success(request, "Reporte devuelto al instructor.")
     return redirect("hours:review_detail", pk=reporte.pk)
+
+
+# ---------------------------------------------------------------------------
+# Centro de mando (Dashboard del Coordinador)
+# ---------------------------------------------------------------------------
+@login_required
+@coordinador_required
+def dashboard(request):
+    """Centro de mando: indicadores, analitica y alertas de la operacion."""
+    periodo = _periodo_valido(request.GET.get("periodo"))
+
+    resumen = resumen_periodo(periodo)
+    ranking = ranking_instructores(periodo)
+    tendencia = tendencia_periodos(periodo, cantidad=6)
+    estados = distribucion_estados(periodo)
+    fichas = avance_fichas(periodo, limite=8)
+    alertas = alertas_coordinacion(periodo)
+
+    # Reparto de horas programadas por dia de la semana (lunes a sabado).
+    por_dia = resumen["por_dia"]
+    carga_dias = [
+        {"dia": etiqueta, "horas": por_dia.get(codigo, 0)}
+        for codigo, etiqueta in ScheduleBlock.DIAS
+    ]
+
+    # Indicador circular (gauge) del cumplimiento global del periodo.
+    circunferencia = round(2 * 3.14159265 * 52, 2)
+    cumplimiento = min(resumen["cumplimiento"], 100)
+    gauge_offset = round(circunferencia * (1 - cumplimiento / 100), 1)
+
+    # Datos planos serializables para los graficos (Chart.js).
+    ranking_chart = [
+        {
+            "name": f["instructor"].display_name,
+            "cumplimiento": f["cumplimiento"],
+            "ejecutadas": f["ejecutadas"],
+            "comprometidas": f["comprometidas"],
+        }
+        for f in ranking[:5]
+    ]
+    estados_chart = [
+        {"code": e["code"], "label": e["label"], "reportes": e["reportes"], "horas": e["horas"]}
+        for e in estados
+    ]
+    carga_chart = [{"dia": d["dia"], "horas": d["horas"]} for d in carga_dias]
+    fichas_chart = [
+        {
+            "code": f["promotion"].code,
+            "program": f["promotion"].program.name,
+            "avance": f["avance"],
+            "ejecutadas": f["ejecutadas"],
+            "asignadas": f["asignadas"],
+        }
+        for f in fichas
+    ]
+
+    contexto = {
+        "periodo": periodo,
+        "resumen": resumen,
+        "ranking": ranking,
+        "ranking_top": ranking[:5],
+        "tendencia": tendencia,
+        "estados": estados,
+        "fichas": fichas,
+        "alertas": alertas,
+        "carga_dias": carga_dias,
+        "gauge_circunferencia": circunferencia,
+        "gauge_offset": gauge_offset,
+        "ranking_chart": ranking_chart,
+        "estados_chart": estados_chart,
+        "fichas_chart": fichas_chart,
+        "carga_chart": carga_chart,
+        "tendencia_chart": tendencia,
+    }
+    return render(request, "hours/dashboard.html", contexto)

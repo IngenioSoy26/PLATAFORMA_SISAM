@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}Centro de mando · {{ sisam_app_name }}{% endblock %}
+
+{% block extra_head %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+{# ============================ ENCABEZADO HERO ============================ #}
+<section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sena-blue via-[#073a5c] to-sena-greenDark px-6 py-7 text-white shadow-xl md:px-9 md:py-8">
+  <div class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-sena-cyan/10 blur-2xl"></div>
+  <div class="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-sena-yellow/10 blur-2xl"></div>
+
+  <div class="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+    <div>
+      <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-sena-yellow">
+        <span class="h-1.5 w-1.5 rounded-full bg-sena-yellow"></span> Coordinación · Centro de mando
+      </span>
+      <h1 class="mt-3 text-2xl font-bold leading-tight md:text-3xl">Analítica de la operación</h1>
+      <p class="mt-2 max-w-2xl text-sm text-white/75">
+        Cumplimiento de contratos, avance del plan de trabajo y estado de los reportes de
+        {{ periodo }}. Toma decisiones con evidencia, no con intuición.
+      </p>
+
+      <form method="get" class="mt-5 flex flex-wrap items-end gap-3">
+        <div>
+          <label for="periodo" class="block text-[11px] font-semibold uppercase tracking-wide text-white/60">Periodo analizado</label>
+          <input type="month" id="periodo" name="periodo" value="{{ periodo }}" onchange="this.form.submit()"
+                 class="mt-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder-white/50 focus:border-sena-yellow focus:outline-none">
+        </div>
+        <noscript><button type="submit" class="btn-sena text-sm">Ver</button></noscript>
+        <a href="{% url 'hours:review_list' %}" class="rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">
+          Ir a revisión de reportes
+        </a>
+      </form>
+    </div>
+
+    {# Indicador circular de cumplimiento #}
+    <div class="flex items-center gap-5 justify-self-start lg:justify-self-end">
+      <div class="relative h-44 w-44">
+        <svg viewBox="0 0 120 120" class="h-44 w-44 -rotate-0">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FDC300"/>
+              <stop offset="100%" stop-color="#39A900"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="11"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="url(#gaugeGrad)" stroke-width="11"
+                  stroke-linecap="round"
+                  stroke-dasharray="{{ gauge_circunferencia }}" stroke-dashoffset="{{ gauge_offset }}"
+                  transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span class="text-3xl font-bold text-white">{{ resumen.cumplimiento }}%</span>
+          <span class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-white/60">Cumplimiento</span>
+        </div>
+      </div>
+      <div class="hidden text-sm sm:block">
+        <p class="font-semibold text-white">{{ resumen.horas_ejecutadas }} h aprobadas</p>
+        <p class="text-white/60">de {{ resumen.horas_contratadas }} h contratadas</p>
+        <p class="mt-3 font-semibold text-white">{{ resumen.tasa_aprobacion }}% de reportes</p>
+        <p class="text-white/60">aprobados este periodo</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ============================ TARJETAS KPI ============================ #}
+<section class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+  {# Cumplimiento #}
+  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-purple to-sena-cyan"></span>
+    <div class="flex items-start justify-between">
+      <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-purple/10 text-sena-purple">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m9-9H3"/></svg>
+      </span>
+    </div>
+    <p class="mt-4 text-3xl font-bold text-sena-blue">{{ resumen.cumplimiento }}<span class="text-lg">%</span></p>
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Cumplimiento del contrato</p>
+    <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+      <div class="h-full rounded-full bg-gradient-to-r from-sena-purple to-sena-cyan" style="width: {% if resumen.cumplimiento > 100 %}100{% else %}{{ resumen.cumplimiento }}{% endif %}%"></div>
+    </div>
+  </div>
+
+  {# Horas aprobadas #}
+  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-green to-sena-greenDark"></span>
+    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-green/10 text-sena-greenDark">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </span>
+    <p class="mt-4 text-3xl font-bold text-sena-blue">{{ resumen.horas_ejecutadas }}<span class="text-lg"> h</span></p>
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Horas aprobadas</p>
+    <p class="mt-3 text-xs text-slate-500">{{ resumen.reportes_aprobados }} de {{ resumen.reportes }} reportes del periodo</p>
+  </div>
+
+  {# Por revisar #}
+  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-yellow to-amber-500"></span>
+    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-yellow/20 text-amber-600">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </span>
+    <p class="mt-4 text-3xl font-bold text-sena-blue">{{ resumen.horas_por_revisar }}<span class="text-lg"> h</span></p>
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Pendientes de revisión</p>
+    <p class="mt-3 text-xs text-slate-500">{{ resumen.reportes_pendientes }} reportes en cola (incluye borradores)</p>
+  </div>
+
+  {# Fichas activas #}
+  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-cyan to-sky-500"></span>
+    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-cyan/20 text-sky-600">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4z"/></svg>
+    </span>
+    <p class="mt-4 text-3xl font-bold text-sena-blue">{{ resumen.fichas }}</p>
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Fichas activas</p>
+    <p class="mt-3 text-xs text-slate-500">{{ resumen.instructores }} instructores · {{ resumen.instructores_contrato }} con contrato</p>
+  </div>
+</section>
+
+{# ============================ FILA DE GRAFICOS 1 ============================ #}
+<section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-bold text-sena-blue">Tendencia de horas</h2>
+        <p class="text-xs text-slate-500">Programadas, reportadas y aprobadas en los últimos 6 periodos.</p>
+      </div>
+    </div>
+    <div class="h-72"><canvas id="chart-tendencia"></canvas></div>
+  </div>
+
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <h2 class="text-base font-bold text-sena-blue">Estado de los reportes</h2>
+    <p class="text-xs text-slate-500">Distribución del periodo {{ periodo }}.</p>
+    <div class="mt-4 h-52"><canvas id="chart-estados"></canvas></div>
+    <ul class="mt-4 space-y-1.5 text-xs">
+      {% for e in estados %}
+        <li class="flex items-center justify-between">
+          <span class="flex items-center gap-2 text-slate-600">
+            <span class="h-2.5 w-2.5 rounded-full
+              {% if e.code == 'APROBADO' %}bg-sena-green{% elif e.code == 'POR REVISAR' %}bg-sena-yellow{% elif e.code == 'DEVUELTO' %}bg-rose-600{% else %}bg-slate-300{% endif %}"></span>
+            {{ e.label }}
+          </span>
+          <span class="font-semibold text-sena-blue">{{ e.reportes }} · {{ e.horas }} h</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+{# ============================ FILA DE GRAFICOS 2 ============================ #}
+<section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <h2 class="text-base font-bold text-sena-blue">Ranking de instructores</h2>
+    <p class="text-xs text-slate-500">Cumplimiento del contrato (horas aprobadas / horas comprometidas).</p>
+    <div class="mt-4 h-72"><canvas id="chart-ranking"></canvas></div>
+  </div>
+
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <h2 class="text-base font-bold text-sena-blue">Carga semanal por día</h2>
+    <p class="text-xs text-slate-500">Horas programadas en el horario, sin domingos ni festivos.</p>
+    <div class="mt-4 h-72"><canvas id="chart-carga"></canvas></div>
+  </div>
+</section>
+
+{# ============================ ALERTAS Y AVANCE POR FICHA ============================ #}
+<section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+  {# Alertas #}
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-bold text-sena-blue">Alertas de decisión</h2>
+      <span class="rounded-full bg-sena-blue px-2.5 py-0.5 text-xs font-bold text-white">{{ alertas|length }}</span>
+    </div>
+    <p class="text-xs text-slate-500">Situaciones que requieren tu atención.</p>
+
+    <ul class="mt-4 space-y-2">
+      {% for a in alertas %}
+        <li class="rounded-xl border-l-4 px-3 py-2.5
+          {% if a.nivel == 'alto' %}border-rose-500 bg-rose-50{% else %}border-sena-yellow bg-sena-yellow/10{% endif %}">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-sm font-semibold text-sena-blue">{{ a.titulo }}</p>
+            <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase
+              {% if a.nivel == 'alto' %}bg-rose-600 text-white{% else %}bg-sena-yellow text-sena-blue{% endif %}">
+              {% if a.nivel == 'alto' %}Alta{% else %}Media{% endif %}
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-slate-600">{{ a.detalle }}</p>
+          {% if a.url %}<a href="{{ a.url }}" class="mt-1 inline-block text-xs font-semibold text-sena-greenDark hover:underline">Ver detalle →</a>{% endif %}
+        </li>
+      {% empty %}
+        <li class="rounded-xl bg-sena-green/10 px-3 py-6 text-center text-sm text-sena-greenDark">
+          Sin alertas. La operación está al día.
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {# Avance por ficha #}
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+    <h2 class="text-base font-bold text-sena-blue">Avance del plan de trabajo por ficha</h2>
+    <p class="text-xs text-slate-500">Horas ejecutadas frente a las asignadas. Las fichas con menor avance aparecen primero.</p>
+
+    <div class="mt-4 space-y-3">
+      {% for f in fichas %}
+        <div>
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-semibold text-sena-blue">Ficha {{ f.promotion.code }}
+              <span class="font-normal text-slate-400">· {{ f.promotion.program.name }}</span>
+            </span>
+            <span class="text-slate-600">{{ f.ejecutadas }} / {{ f.asignadas }} h · <span class="font-semibold">{{ f.avance_real }}%</span></span>
+          </div>
+          <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div class="h-full rounded-full
+              {% if f.avance_real >= 90 %}bg-sena-green{% elif f.avance_real >= 50 %}bg-sena-yellow{% else %}bg-rose-500{% endif %}"
+              style="width: {{ f.avance }}%"></div>
+          </div>
+        </div>
+      {% empty %}
+        <p class="py-6 text-center text-sm text-slate-500">Aún no hay fichas con horario o reportes en este periodo.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================ TABLA DE RANKING ============================ #}
+<section class="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+  <div class="flex items-center justify-between px-5 py-4">
+    <h2 class="text-base font-bold text-sena-blue">Detalle por instructor</h2>
+    <span class="text-xs text-slate-500">{{ ranking|length }} instructores · periodo {{ periodo }}</span>
+  </div>
+  <table class="w-full text-left text-sm">
+    <thead class="bg-sena-gray text-xs uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="px-5 py-3">Instructor</th>
+        <th class="px-5 py-3 text-center">Fichas</th>
+        <th class="px-5 py-3 text-center">Programadas</th>
+        <th class="px-5 py-3 text-center">Ejecutadas</th>
+        <th class="px-5 py-3 text-center">Comprometidas</th>
+        <th class="px-5 py-3">Cumplimiento</th>
+        <th class="px-5 py-3 text-center">Estado</th>
+        <th class="px-5 py-3"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for fila in ranking %}
+        <tr class="hover:bg-sena-gray/50">
+          <td class="px-5 py-3">
+            <span class="font-semibold text-sena-blue">{{ fila.instructor.display_name }}</span>
+            <span class="block text-xs text-slate-500">{{ fila.instructor.username }}</span>
+          </td>
+          <td class="px-5 py-3 text-center text-slate-700">{{ fila.fichas }}</td>
+          <td class="px-5 py-3 text-center text-slate-700">{{ fila.programadas }}</td>
+          <td class="px-5 py-3 text-center font-semibold text-sena-greenDark">{{ fila.ejecutadas }}</td>
+          <td class="px-5 py-3 text-center text-slate-700">{{ fila.comprometidas }}</td>
+          <td class="px-5 py-3">
+            <div class="flex items-center gap-2">
+              <div class="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
+                <div class="h-full rounded-full bg-sena-green" style="width: {% if fila.cumplimiento > 100 %}100{% else %}{{ fila.cumplimiento }}{% endif %}%"></div>
+              </div>
+              <span class="text-xs font-semibold text-slate-600">{{ fila.cumplimiento }}%</span>
+            </div>
+          </td>
+          <td class="px-5 py-3 text-center">
+            <span class="rounded-full px-2.5 py-1 text-xs font-semibold
+              {% if fila.estado.tone == 'emerald' %}bg-sena-green/15 text-sena-greenDark
+              {% elif fila.estado.tone == 'amber' %}bg-sena-yellow/20 text-amber-700
+              {% elif fila.estado.tone == 'rose' %}bg-rose-100 text-rose-700
+              {% else %}bg-slate-100 text-slate-600{% endif %}">
+              {{ fila.estado.label }}
+            </span>
+          </td>
+          <td class="px-5 py-3 text-right">
+            <a href="{% url 'hours:contract_detail' fila.instructor.pk %}" class="text-xs font-semibold text-sena-greenDark hover:underline">Gestionar</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="8" class="px-5 py-8 text-center text-sm text-slate-500">Aún no hay instructores registrados.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+{{ tendencia_chart|json_script:"data-tendencia" }}
+{{ estados_chart|json_script:"data-estados" }}
+{{ ranking_chart|json_script:"data-ranking" }}
+{{ carga_chart|json_script:"data-carga" }}
+{{ fichas_chart|json_script:"data-fichas" }}
+<script>
+(function () {
+  const SENA = { green: "#39A900", greenDark: "#007832", blue: "#00304D", purple: "#71277A", yellow: "#FDC300", cyan: "#50E5F9" };
+  const leer = (id) => JSON.parse(document.getElementById(id).textContent);
+
+  const tendencia = leer("data-tendencia");
+  const estados = leer("data-estados");
+  const ranking = leer("data-ranking");
+  const carga = leer("data-carga");
+
+  Chart.defaults.font.family = '"Work Sans", system-ui, sans-serif';
+  Chart.defaults.color = "#64748b";
+
+  // --- Tendencia (linea / area) ---
+  const canvasTend = document.getElementById("chart-tendencia");
+  if (canvasTend) {
+    const ctx = canvasTend.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 280);
+    grad.addColorStop(0, "rgba(57,169,0,0.35)");
+    grad.addColorStop(1, "rgba(57,169,0,0.02)");
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: tendencia.map((t) => t.etiqueta),
+        datasets: [
+          { label: "Aprobadas", data: tendencia.map((t) => t.aprobadas), borderColor: SENA.green, backgroundColor: grad, fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: SENA.green, borderWidth: 3 },
+          { label: "Reportadas", data: tendencia.map((t) => t.reportadas), borderColor: SENA.yellow, backgroundColor: "transparent", tension: 0.4, pointRadius: 3, borderWidth: 2 },
+          { label: "Programadas", data: tendencia.map((t) => t.programadas), borderColor: SENA.blue, backgroundColor: "transparent", borderDash: [6, 4], tension: 0.4, pointRadius: 0, borderWidth: 2 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: "#f1f5f9" }, ticks: { callback: (v) => v + " h" } },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  // --- Estados (anillo) ---
+  const canvasEst = document.getElementById("chart-estados");
+  if (canvasEst) {
+    const colores = { "APROBADO": SENA.green, "POR REVISAR": SENA.yellow, "DEVUELTO": "#e11d48", "BORRADOR": "#cbd5e1" };
+    new Chart(canvasEst.getContext("2d"), {
+      type: "doughnut",
+      data: {
+        labels: estados.map((e) => e.label),
+        datasets: [{ data: estados.map((e) => e.reportes), backgroundColor: estados.map((e) => colores[e.code] || "#cbd5e1"), borderWidth: 2, borderColor: "#ffffff" }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: "68%",
+        plugins: { legend: { display: false } },
+      },
+    });
+  }
+
+  // --- Ranking (barras horizontales) ---
+  const canvasRank = document.getElementById("chart-ranking");
+  if (canvasRank) {
+    new Chart(canvasRank.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ranking.map((r) => r.name),
+        datasets: [{
+          label: "Cumplimiento (%)",
+          data: ranking.map((r) => r.cumplimiento),
+          backgroundColor: ranking.map((r) => (r.cumplimiento >= 90 ? SENA.green : r.cumplimiento >= 50 ? SENA.yellow : "#f43f5e")),
+          borderRadius: 6, barThickness: 18,
+        }],
+      },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.x + "% · " + (ranking[c.dataIndex].ejecutadas) + " h" } } },
+        scales: {
+          x: { beginAtZero: true, max: 100, grid: { color: "#f1f5f9" }, ticks: { callback: (v) => v + "%" } },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  // --- Carga por dia (barras) ---
+  const canvasCarga = document.getElementById("chart-carga");
+  if (canvasCarga) {
+    const ctx = canvasCarga.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 280);
+    grad.addColorStop(0, SENA.cyan);
+    grad.addColorStop(1, SENA.purple);
+    new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: carga.map((d) => d.dia),
+        datasets: [{ label: "Horas programadas", data: carga.map((d) => d.horas), backgroundColor: grad, borderRadius: 8 }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.y + " h" } } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: "#f1f5f9" }, ticks: { callback: (v) => v + " h" } },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+  }
+})();
+</script>
+{% endblock %}

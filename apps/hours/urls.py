@@ -5,6 +5,7 @@ from . import views
 app_name = "hours"
 
 urlpatterns = [
+    path("panel/", views.dashboard, name="dashboard"),
     path("horario/", views.schedule, name="schedule"),
     path("horario/<int:pk>/eliminar/", views.schedule_delete, name="schedule_delete"),
     path("instructores/", views.contract_list, name="contract_list"),
