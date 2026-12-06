@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Ingresar · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto mt-8 max-w-md">
+  <div class="rounded-2xl bg-white p-6 shadow-sm">
+    <div class="mb-6 text-center">
+      <img src="{% static 'img/sena-logo.png' %}" alt="SENA" class="mx-auto mb-4 h-12 w-auto">
+      <h1 class="text-xl font-bold text-sena-blue">{{ sisam_app_name }}</h1>
+      <p class="text-sm text-slate-500">Plataforma de articulación · Acceso al sistema</p>
+    </div>
+
+    {% if form.errors %}
+      <div class="mb-4 rounded-lg border-l-4 border-red-500 bg-red-50 px-4 py-3 text-sm text-red-700">
+        Usuario o contraseña incorrectos.
+      </div>
+    {% endif %}
+
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="mb-1 block text-sm font-medium text-sena-blue" for="{{ form.username.id_for_label }}">Usuario</label>
+        {{ form.username }}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-sena-blue" for="{{ form.password.id_for_label }}">Contraseña</label>
+        {{ form.password }}
+      </div>
+      <button type="submit" class="btn-sena w-full text-base">
+        Ingresar
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

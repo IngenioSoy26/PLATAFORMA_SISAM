@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Panel principal · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-1 text-2xl font-bold text-sena-blue">Panel principal</h1>
+<p class="mb-6 text-sm text-slate-600">Bienvenido(a), {{ user.display_name }}.</p>
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <a href="{% url 'admin:index' %}"
+     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-sena-blue">Cuentas</h2>
+      <span class="rounded-full bg-sena-green px-3 py-1 text-xs font-semibold text-white">Usuarios</span>
+    </div>
+    <p class="mt-2 text-sm text-slate-600">Personas, usuarios y roles configurables.</p>
+  </a>
+
+  <a href="#"
+     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-sena-blue">Manejo de horas</h2>
+      <span class="rounded-full bg-sena-yellow px-3 py-1 text-xs font-semibold text-sena-blue">Próximamente</span>
+    </div>
+    <p class="mt-2 text-sm text-slate-600">Registro, seguimiento y aprobación de horas.</p>
+  </a>
+
+  <a href="#"
+     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-sena-blue">Gestión documental</h2>
+      <span class="rounded-full bg-sena-cyan px-3 py-1 text-xs font-semibold text-sena-blue">Próximamente</span>
+    </div>
+    <p class="mt-2 text-sm text-slate-600">Carga, versiones y evaluación automática de documentos.</p>
+  </a>
+
+  <a href="{% url 'admin:index' %}"
+     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-sena-blue">Configuración</h2>
+      <span class="rounded-full bg-sena-blue px-3 py-1 text-xs font-semibold text-white">Sistema</span>
+    </div>
+    <p class="mt-2 text-sm text-slate-600">Catálogos, programas de formación y parámetros.</p>
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+/* ==========================================================================
+   SISAM — Hoja de estilos institucional (identidad visual SENA 2024)
+   Complementa Tailwind CSS.
+   Paleta oficial: verde #39A900 · azul #00304D · verde oscuro #007832
+   violeta #71277A · amarillo #FDC300 · cian #50E5F9 · gris #F6F6F6
+   Tipografía institucional: Work Sans (principal) · Calibri (secundaria)
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700;800&display=swap");
+
+:root {
+  --sena-green: #39a900;
+  --sena-green-dark: #007832;
+  --sena-blue: #00304d;
+  --sena-purple: #71277a;
+  --sena-yellow: #fdc300;
+  --sena-cyan: #50e5f9;
+  --sena-gray: #f6f6f6;
+}
+
+html,
+body {
+  font-family: "Work Sans", Calibri, "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* Barra superior institucional */
+.sisam-topbar {
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--sena-green) 0%,
+    var(--sena-green) 55%,
+    var(--sena-yellow) 55%,
+    var(--sena-yellow) 70%,
+    var(--sena-blue) 70%,
+    var(--sena-blue) 100%
+  );
+}
+
+/* Botón de acción principal (forma pill, alto contraste) */
+.btn-sena {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: var(--sena-green);
+  color: #ffffff;
+  padding: 0.75rem 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+  transition: background 0.15s ease;
+}
+
+.btn-sena:hover {
+  background: var(--sena-green-dark);
+}
+
+.btn-sena:focus-visible {
+  outline: 3px solid var(--sena-cyan);
+  outline-offset: 2px;
+}
+
+/* Contenedor tipo tarjeta con transparencia para legibilidad */
+.sisam-panel {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(4px);
+}
+
+/* Encabezado institucional unificado para listados imprimibles */
+.sisam-print-header {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .sisam-print-header {
+    display: block;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  .sisam-print-header img {
+    height: 48px;
+    margin: 0 auto 0.5rem;
+  }
+}

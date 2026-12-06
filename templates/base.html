@@ -1,0 +1,97 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ sisam_app_name }}{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/sena-simbolo.png' %}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sena: {
+              green: "#39A900",
+              greenDark: "#007832",
+              blue: "#00304D",
+              purple: "#71277A",
+              yellow: "#FDC300",
+              cyan: "#50E5F9",
+              gray: "#F6F6F6",
+            },
+          },
+          fontFamily: {
+            sans: ['"Work Sans"', "Calibri", "system-ui", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  <link rel="stylesheet" href="{% static 'css/sisam.css' %}">
+</head>
+<body class="flex min-h-screen flex-col bg-sena-gray text-sena-blue">
+
+  <div class="sisam-topbar no-print"></div>
+
+  {% if user.is_authenticated %}
+  <header class="no-print border-b border-slate-200 bg-white shadow-sm">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <a href="{% url 'core:home' %}" class="flex items-center gap-3">
+        <img src="{% static 'img/sena-logo.png' %}" alt="SENA" class="h-9 w-auto">
+        <span class="hidden h-8 w-px bg-slate-200 sm:block"></span>
+        <span class="hidden text-sm font-semibold leading-tight text-sena-blue sm:block">
+          {{ sisam_app_name }}<span class="block text-xs font-normal text-slate-500">Plataforma de articulación</span>
+        </span>
+      </a>
+
+      <button type="button"
+              onclick="document.getElementById('menu-principal').classList.toggle('hidden')"
+              class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-sena-blue md:hidden">
+        Menú
+      </button>
+
+      <nav id="menu-principal"
+           class="hidden w-full flex-col gap-1 text-sm md:flex md:w-auto md:flex-row md:items-center md:gap-1">
+        <a href="{% url 'core:home' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Inicio</a>
+        <a href="{% url 'admin:index' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Configuración</a>
+        <a href="{% url 'accounts:profile' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Mi perfil</a>
+        <form method="post" action="{% url 'accounts:logout' %}" class="md:ml-2">
+          {% csrf_token %}
+          <button type="submit" class="btn-sena w-full text-sm md:w-auto">
+            Cerrar sesión
+          </button>
+        </form>
+      </nav>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+    <div class="sisam-print-header">
+      <img src="{% static 'img/sena-logo.png' %}" alt="SENA">
+      <div class="text-sm font-semibold text-sena-blue">{{ sisam_app_name }} · Plataforma de articulación</div>
+    </div>
+
+    {% if messages %}
+      <div class="no-print mb-4 space-y-2">
+        {% for message in messages %}
+          <div class="rounded-lg border-l-4 border-sena-green bg-white px-4 py-3 shadow-sm">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="no-print border-t border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl flex-col items-center gap-2 px-4 py-4 text-center text-xs text-slate-500 sm:flex-row sm:justify-between sm:text-left">
+      <img src="{% static 'img/sena-logo.png' %}" alt="SENA" class="h-6 w-auto">
+      <span>{{ sisam_app_name }} · Servicio Nacional de Aprendizaje (SENA)</span>
+    </div>
+  </footer>
+</body>
+</html>

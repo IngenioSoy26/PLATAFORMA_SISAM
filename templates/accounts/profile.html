@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Mi perfil · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold text-sena-blue">Mi perfil</h1>
+<div class="max-w-2xl rounded-2xl bg-white p-6 shadow-sm">
+  <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+      <dt class="text-xs font-semibold uppercase text-slate-500">Nombre</dt>
+      <dd class="text-sena-blue">{{ user.display_name }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold uppercase text-slate-500">Usuario</dt>
+      <dd class="text-sena-blue">{{ user.username }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold uppercase text-slate-500">Correo</dt>
+      <dd class="text-sena-blue">{{ user.email|default:"—" }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold uppercase text-slate-500">Rol</dt>
+      <dd class="text-sena-blue">{{ user.primary_role.name|default:"Sin rol asignado" }}</dd>
+    </div>
+  </dl>
+</div>
+{% endblock %}
