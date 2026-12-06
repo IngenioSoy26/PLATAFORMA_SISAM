@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Instructores · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-sena-blue">Instructores y contratos</h1>
+    <p class="text-sm text-slate-600">Asigna el contrato y las fichas (plan de trabajo) de cada instructor.</p>
+  </div>
+  <form method="get" class="flex items-end gap-2">
+    <div>
+      <label for="q" class="block text-xs font-semibold text-slate-500">Buscar</label>
+      <input type="search" id="q" name="q" value="{{ busqueda }}"
+             class="w-56 rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600">
+    </div>
+    <button type="submit" class="btn-sena">Buscar</button>
+  </form>
+</div>
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-sena-gray text-xs uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="px-5 py-3">Instructor</th>
+        <th class="px-5 py-3">Contrato</th>
+        <th class="px-5 py-3 text-center">Fichas</th>
+        <th class="px-5 py-3 text-center">Asignaciones</th>
+        <th class="px-5 py-3 text-center">Horas asignadas</th>
+        <th class="px-5 py-3"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for fila in filas %}
+        <tr class="hover:bg-sena-gray/50">
+          <td class="px-5 py-3">
+            <span class="font-semibold text-sena-blue">{{ fila.instructor.display_name }}</span>
+            <span class="block text-xs text-slate-500">{{ fila.instructor.username }}</span>
+          </td>
+          <td class="px-5 py-3">
+            {% if fila.contrato %}
+              <span class="text-slate-700">
+                {{ fila.contrato.start_date|date:"d/m/Y" }} –
+                {% if fila.contrato.end_date %}{{ fila.contrato.end_date|date:"d/m/Y" }}{% else %}sin fin{% endif %}
+              </span>
+              <span class="block text-xs text-slate-500">{{ fila.contrato.total_hours }} h comprometidas</span>
+            {% else %}
+              <span class="rounded-full bg-sena-yellow px-2 py-0.5 text-xs font-semibold text-sena-blue">Sin contrato</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-center font-semibold text-sena-blue">{{ fila.fichas }}</td>
+          <td class="px-5 py-3 text-center text-slate-700">{{ fila.asignaciones }}</td>
+          <td class="px-5 py-3 text-center text-slate-700">{{ fila.horas }}</td>
+          <td class="px-5 py-3 text-right">
+            <a href="{% url 'hours:contract_detail' fila.instructor.pk %}" class="btn-sena text-sm">Gestionar</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6" class="px-5 py-8 text-center text-sm text-slate-500">
+            No se encontraron instructores.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

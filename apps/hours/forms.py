@@ -1,11 +1,12 @@
 """Formularios del modulo de horas."""
 from django import forms
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 
 from apps.accounts.forms import SisamFormMixin
-from apps.catalog.models import Promotion
+from apps.catalog.models import Assignment, LearningOutcome, Promotion
 
-from .models import ScheduleBlock
+from .models import Contract, ScheduleBlock
 
 
 class ScheduleBlockForm(SisamFormMixin, forms.ModelForm):
@@ -56,3 +57,81 @@ class ScheduleBlockForm(SisamFormMixin, forms.ModelForm):
                 )
         return cleaned
 
+
+class ContractForm(SisamFormMixin, forms.ModelForm):
+    """Contrato (vigencia y horas comprometidas) del instructor."""
+
+    class Meta:
+        model = Contract
+        fields = ("start_date", "end_date", "total_hours", "notes", "is_active")
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}),
+            "end_date": forms.DateInput(attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.aplicar_estilos()
+
+
+class AssignmentForm(SisamFormMixin, forms.ModelForm):
+    """Asignacion del plan de trabajo: ficha + resultado de aprendizaje.
+
+    El select de resultados se carga de forma dependiente (HTMX) segun la ficha
+    elegida, de modo que solo se ofrezcan los RA del programa de esa ficha.
+    """
+
+    class Meta:
+        model = Assignment
+        fields = (
+            "promotion",
+            "outcome",
+            "year",
+            "grade",
+            "sort_order",
+            "hours",
+            "is_active",
+        )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        promotions = Promotion.objects.filter(is_active=True).select_related("program")
+        self.fields["promotion"].queryset = promotions
+        self.fields["promotion"].empty_label = "Seleccione una ficha"
+
+        promotion = None
+        if self.is_bound:
+            promotion_id = self.data.get("promotion")
+            if promotion_id:
+                promotion = promotions.filter(pk=promotion_id).first()
+        elif self.instance and self.instance.pk:
+            promotion = self.instance.promotion
+
+        if promotion:
+            self.fields["outcome"].queryset = LearningOutcome.objects.filter(
+                competency__program=promotion.program
+            ).select_related("competency")
+        else:
+            self.fields["outcome"].queryset = LearningOutcome.objects.none()
+        self.fields["outcome"].empty_label = "Seleccione un resultado"
+
+        self.fields["promotion"].widget.attrs.update(
+            {
+                "hx-get": reverse("hours:assignment_outcomes"),
+                "hx-target": "#id_outcome",
+                "hx-swap": "innerHTML",
+                "hx-trigger": "change",
+            }
+        )
+        self.aplicar_estilos()
+
+    def clean(self):
+        cleaned = super().clean()
+        promotion = cleaned.get("promotion")
+        outcome = cleaned.get("outcome")
+        if promotion and outcome and outcome.competency.program_id != promotion.program_id:
+            raise ValidationError(
+                {"outcome": "El resultado no pertenece al programa de la ficha."}
+            )
+        return cleaned

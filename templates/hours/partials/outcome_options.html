@@ -1,0 +1,4 @@
+<option value="">Seleccione un resultado</option>
+{% for outcome in outcomes %}
+  <option value="{{ outcome.pk }}">{{ outcome.competency.code }} · {{ outcome.code }} - {{ outcome.name }}</option>
+{% endfor %}

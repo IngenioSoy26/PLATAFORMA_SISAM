@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}{{ instructor.display_name }} · Contrato{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <a href="{% url 'hours:contract_list' %}" class="text-xs font-medium text-sena-greenDark hover:underline">&larr; Instructores</a>
+    <h1 class="text-2xl font-bold text-sena-blue">{{ instructor.display_name }}</h1>
+    <p class="text-sm text-slate-600">{{ instructor.username }}{% if instructor.email %} · {{ instructor.email }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Fichas asignadas</p>
+    <p class="text-2xl font-bold text-sena-blue">{{ total_fichas }}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Asignaciones</p>
+    <p class="text-2xl font-bold text-sena-blue">{{ asignaciones|length }}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Horas asignadas</p>
+    <p class="text-2xl font-bold text-sena-blue">{{ total_horas }}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm">
+    <p class="text-xs font-semibold text-slate-500">Horas del contrato</p>
+    <p class="text-2xl font-bold text-sena-blue">{% if contrato %}{{ contrato.total_hours }}{% else %}—{% endif %}</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+  {# --------------------- Asignaciones del plan de trabajo --------------------- #}
+  <section class="space-y-4 lg:col-span-2">
+    <div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-5 py-3">
+        <h2 class="text-base font-semibold text-sena-blue">Fichas y resultados asignados</h2>
+        <p class="text-xs text-slate-500">Plan de trabajo: qué resultados de aprendizaje atenderá el instructor.</p>
+      </div>
+      <table class="w-full text-left text-sm">
+        <thead class="bg-sena-gray text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Ficha</th>
+            <th class="px-4 py-3">Resultado de aprendizaje</th>
+            <th class="px-4 py-3 text-center">Año</th>
+            <th class="px-4 py-3 text-center">Grado</th>
+            <th class="px-4 py-3 text-center">Orden</th>
+            <th class="px-4 py-3 text-center">Horas</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for asignacion in asignaciones %}
+            <tr class="hover:bg-sena-gray/50">
+              <td class="px-4 py-3">
+                <span class="font-semibold text-sena-blue">FICHA {{ asignacion.promotion.code }}</span>
+                <span class="block text-xs text-slate-500">{{ asignacion.promotion.program.name }}</span>
+              </td>
+              <td class="px-4 py-3">
+                <span class="text-slate-700">{{ asignacion.outcome.competency.code }} · {{ asignacion.outcome.code }}</span>
+                <span class="block text-xs text-slate-500">{{ asignacion.outcome.name }}</span>
+              </td>
+              <td class="px-4 py-3 text-center text-slate-700">{{ asignacion.year|default:"—" }}</td>
+              <td class="px-4 py-3 text-center text-slate-700">{{ asignacion.grade|default:"—" }}</td>
+              <td class="px-4 py-3 text-center text-slate-700">{{ asignacion.sort_order }}</td>
+              <td class="px-4 py-3 text-center font-semibold text-sena-blue">{{ asignacion.hours }}</td>
+              <td class="px-4 py-3 text-right">
+                <form method="post" action="{% url 'hours:assignment_delete' asignacion.pk %}"
+                      onsubmit="return confirm('¿Eliminar esta asignación?');">
+                  {% csrf_token %}
+                  <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-sena-blue hover:bg-sena-gray">
+                    Eliminar
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500">
+                Aún no tiene fichas asignadas.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {# --------------------- Nueva asignación --------------------- #}
+    <div class="rounded-2xl bg-white p-5 shadow-sm">
+      <h2 class="mb-1 text-base font-semibold text-sena-blue">Asignar ficha y resultado</h2>
+      <p class="mb-4 text-xs text-slate-500">Elige la ficha; los resultados se filtran por su programa.</p>
+
+      <form method="post" action="{% url 'hours:assignment_create' instructor.pk %}" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {% csrf_token %}
+        {% if asignacion_form.non_field_errors %}
+          <div class="sm:col-span-2 rounded-lg border-l-4 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {{ asignacion_form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ asignacion_form.promotion.id_for_label }}">Ficha</label>
+          {{ asignacion_form.promotion }}
+          {% if asignacion_form.promotion.errors %}<p class="mt-1 text-xs text-red-600">{{ asignacion_form.promotion.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ asignacion_form.outcome.id_for_label }}">Resultado de aprendizaje</label>
+          {{ asignacion_form.outcome }}
+          {% if asignacion_form.outcome.errors %}<p class="mt-1 text-xs text-red-600">{{ asignacion_form.outcome.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ asignacion_form.year.id_for_label }}">Año</label>
+          {{ asignacion_form.year }}
+          {% if asignacion_form.year.errors %}<p class="mt-1 text-xs text-red-600">{{ asignacion_form.year.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ asignacion_form.grade.id_for_label }}">Grado</label>
+          {{ asignacion_form.grade }}
+          {% if asignacion_form.grade.errors %}<p class="mt-1 text-xs text-red-600">{{ asignacion_form.grade.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ asignacion_form.sort_order.id_for_label }}">Orden de ejecución</label>
+          {{ asignacion_form.sort_order }}
+          {% if asignacion_form.sort_order.errors %}<p class="mt-1 text-xs text-red-600">{{ asignacion_form.sort_order.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ asignacion_form.hours.id_for_label }}">Horas</label>
+          {{ asignacion_form.hours }}
+          {% if asignacion_form.hours.errors %}<p class="mt-1 text-xs text-red-600">{{ asignacion_form.hours.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div class="flex items-center gap-2 sm:col-span-2">
+          {{ asignacion_form.is_active }}
+          <label class="text-sm text-slate-700" for="{{ asignacion_form.is_active.id_for_label }}">Activa</label>
+        </div>
+
+        <div class="sm:col-span-2">
+          <button type="submit" class="btn-sena w-full">Asignar resultado</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  {# --------------------- Contrato --------------------- #}
+  <aside class="space-y-4">
+    <div class="rounded-2xl bg-white p-5 shadow-sm">
+      <h2 class="mb-1 text-base font-semibold text-sena-blue">Contrato</h2>
+      <p class="mb-4 text-xs text-slate-500">Vigencia y horas comprometidas del instructor.</p>
+
+      <form method="post" action="{% url 'hours:contract_save' instructor.pk %}" class="space-y-3">
+        {% csrf_token %}
+        {% if contrato_form.non_field_errors %}
+          <div class="rounded-lg border-l-4 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {{ contrato_form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ contrato_form.start_date.id_for_label }}">Fecha de inicio</label>
+          {{ contrato_form.start_date }}
+          {% if contrato_form.start_date.errors %}<p class="mt-1 text-xs text-red-600">{{ contrato_form.start_date.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ contrato_form.end_date.id_for_label }}">Fecha de fin</label>
+          {{ contrato_form.end_date }}
+          {% if contrato_form.end_date.errors %}<p class="mt-1 text-xs text-red-600">{{ contrato_form.end_date.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ contrato_form.total_hours.id_for_label }}">Horas comprometidas</label>
+          {{ contrato_form.total_hours }}
+          {% if contrato_form.total_hours.errors %}<p class="mt-1 text-xs text-red-600">{{ contrato_form.total_hours.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-500" for="{{ contrato_form.notes.id_for_label }}">Observaciones</label>
+          {{ contrato_form.notes }}
+          {% if contrato_form.notes.errors %}<p class="mt-1 text-xs text-red-600">{{ contrato_form.notes.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div class="flex items-center gap-2">
+          {{ contrato_form.is_active }}
+          <label class="text-sm text-slate-700" for="{{ contrato_form.is_active.id_for_label }}">Contrato vigente</label>
+        </div>
+
+        <button type="submit" class="btn-sena w-full">Guardar contrato</button>
+      </form>
+    </div>
+  </aside>
+
+</div>
+{% endblock %}
