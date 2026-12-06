@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Revisión de horas · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-sena-blue">Revisión y carga de horas</h1>
+    <p class="text-sm text-slate-600">Reportes de los instructores para revisar, aprobar (cargar) o devolver.</p>
+  </div>
+  <form method="get" class="flex items-end gap-2">
+    <div>
+      <label for="estado" class="block text-xs font-semibold text-slate-500">Estado</label>
+      <select id="estado" name="estado" onchange="this.form.submit()"
+              class="rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600">
+        {% for valor, etiqueta in estados %}
+          <option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <noscript><button type="submit" class="btn-sena">Ver</button></noscript>
+  </form>
+</div>
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
+  <div class="border-b border-slate-100 px-5 py-3">
+    <h2 class="text-base font-semibold text-sena-blue">Reportes · {{ estado|default:"Todos" }}</h2>
+  </div>
+  <table class="w-full text-left text-sm">
+    <thead class="bg-sena-gray text-xs uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="px-4 py-3">Periodo</th>
+        <th class="px-4 py-3">Instructor</th>
+        <th class="px-4 py-3 text-center">Formación</th>
+        <th class="px-4 py-3 text-center">Seguimiento</th>
+        <th class="px-4 py-3 text-center">Novedades</th>
+        <th class="px-4 py-3 text-center">Total</th>
+        <th class="px-4 py-3 text-center">Enviado</th>
+        <th class="px-4 py-3"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for reporte in reportes %}
+        <tr class="hover:bg-sena-gray/50">
+          <td class="px-4 py-3 font-semibold text-sena-blue">{{ reporte.period }}</td>
+          <td class="px-4 py-3">
+            <span class="font-medium text-slate-700">{{ reporte.instructor.display_name }}</span>
+            <span class="block text-xs text-slate-500">{{ reporte.get_status_display }}</span>
+          </td>
+          <td class="px-4 py-3 text-center text-slate-700">{{ reporte.training_hours }}</td>
+          <td class="px-4 py-3 text-center text-slate-700">{{ reporte.followup_hours }}</td>
+          <td class="px-4 py-3 text-center text-slate-700">{{ reporte.activity_hours }}</td>
+          <td class="px-4 py-3 text-center font-semibold text-sena-blue">{{ reporte.total_hours }}</td>
+          <td class="px-4 py-3 text-center text-slate-700">{{ reporte.submitted_at|date:"d/m/Y"|default:"—" }}</td>
+          <td class="px-4 py-3 text-right">
+            <a href="{% url 'hours:review_detail' reporte.pk %}"
+               class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-sena-blue hover:bg-sena-gray">
+              Revisar
+            </a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">
+            No hay reportes en este estado.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

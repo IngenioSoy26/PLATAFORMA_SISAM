@@ -3,7 +3,10 @@ from django.conf import settings
 
 
 def sisam_context(request):
+    from apps.accounts.permissions import es_revisor
+
     return {
         "sisam_app_name": settings.SISAM_APP_NAME,
         "sisam_app_description": settings.SISAM_APP_DESCRIPTION,
+        "puede_revisar": es_revisor(getattr(request, "user", None)),
     }

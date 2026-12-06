@@ -52,4 +52,9 @@ urlpatterns = [
         name="novedad_delete",
     ),
     path("reportes/<int:pk>/enviar/", views.report_submit, name="report_submit"),
+    # Revision y carga de horas (Auxiliar / Coordinador / Administrador)
+    path("revision/", views.review_list, name="review_list"),
+    path("revision/<int:pk>/", views.review_detail, name="review_detail"),
+    path("revision/<int:pk>/aprobar/", views.review_approve, name="review_approve"),
+    path("revision/<int:pk>/devolver/", views.review_return, name="review_return"),
 ]

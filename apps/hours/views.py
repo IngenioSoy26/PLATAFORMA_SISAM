@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
+from apps.accounts.permissions import revision_required
 from apps.catalog.models import Assignment, LearningOutcome, Promotion
 from apps.core.models import Holiday
 
@@ -486,5 +487,76 @@ def report_submit(request, pk):
     reporte.status = "POR REVISAR"
     reporte.submitted_at = timezone.localdate()
     reporte.save(update_fields=["status", "submitted_at", "updated_at"])
-    messages.success(request, "Reporte enviado a revision del coordinador.")
+    messages.success(request, "Reporte enviado a revision.")
     return redirect("hours:report_detail", pk=reporte.pk)
+
+
+# ---------------------------------------------------------------------------
+# Revision y carga de horas (Auxiliar / Coordinador / Administrador)
+# ---------------------------------------------------------------------------
+@login_required
+@revision_required
+def review_list(request):
+    """Reportes por revisar y cargar en el sistema de la empresa."""
+    estado = request.GET.get("estado", "POR REVISAR")
+    reportes = MonthlyReport.objects.select_related("instructor", "contract")
+    if estado:
+        reportes = reportes.filter(status=estado)
+    reportes = reportes.order_by("-period", "instructor__person__first_lastname")
+    return render(
+        request,
+        "hours/review_list.html",
+        {"reportes": reportes, "estado": estado, "estados": MonthlyReport.ESTADOS},
+    )
+
+
+@login_required
+@revision_required
+def review_detail(request, pk):
+    """Detalle de un reporte para revisar, aprobar (cargar) o devolver."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk)
+    return render(request, "hours/review_detail.html", _contexto_reporte(reporte))
+
+
+@login_required
+@revision_required
+@require_POST
+def review_approve(request, pk):
+    """Aprueba el reporte: queda cargado en el sistema de la empresa."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk)
+    if reporte.status != "POR REVISAR":
+        messages.error(request, "Solo se pueden aprobar reportes por revisar.")
+        return redirect("hours:review_detail", pk=reporte.pk)
+    reporte.status = "APROBADO"
+    reporte.reviewed_at = timezone.now()
+    reporte.reviewed_by = request.user
+    reporte.observations = request.POST.get("observations", "").strip()
+    reporte.save(
+        update_fields=["status", "reviewed_at", "reviewed_by", "observations", "updated_at"]
+    )
+    messages.success(request, "Reporte aprobado y cargado en el sistema.")
+    return redirect("hours:review_detail", pk=reporte.pk)
+
+
+@login_required
+@revision_required
+@require_POST
+def review_return(request, pk):
+    """Devuelve el reporte al instructor con observaciones."""
+    reporte = get_object_or_404(MonthlyReport, pk=pk)
+    if reporte.status != "POR REVISAR":
+        messages.error(request, "Solo se pueden devolver reportes por revisar.")
+        return redirect("hours:review_detail", pk=reporte.pk)
+    observaciones = request.POST.get("observations", "").strip()
+    if not observaciones:
+        messages.error(request, "Indica el motivo de la devolucion.")
+        return redirect("hours:review_detail", pk=reporte.pk)
+    reporte.status = "DEVUELTO"
+    reporte.reviewed_at = timezone.now()
+    reporte.reviewed_by = request.user
+    reporte.observations = observaciones
+    reporte.save(
+        update_fields=["status", "reviewed_at", "reviewed_by", "observations", "updated_at"]
+    )
+    messages.success(request, "Reporte devuelto al instructor.")
+    return redirect("hours:review_detail", pk=reporte.pk)
