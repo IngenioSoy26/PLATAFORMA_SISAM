@@ -173,6 +173,17 @@ def document_delete(request, pk):
 
 
 @login_required
+def ubicacion_campos(request):
+    """Fragmento HTMX con las listas en cascada de la ubicacion.
+
+    Reutiliza el formulario para que las listas (I.E, programa, grado y ficha)
+    se recalculen segun lo que el usuario ya selecciono.
+    """
+    form = DocumentUploadForm(request.GET or None)
+    return render(request, "documents/_cascada.html", {"form": form})
+
+
+@login_required
 def nomenclature_preview(request):
     """Fragmento HTMX con la nomenclatura esperada segun los datos elegidos."""
     spec = None

@@ -20,6 +20,7 @@ from django.db import transaction
 from openpyxl import load_workbook
 
 from apps.catalog.models import EducationalInstitution, Promotion, TrainingProgram
+from apps.core.models import CatalogItem
 
 RUTA_DEFECTO = "Docs/PROGRAMAS_SOLICITADOS_NORMALIZADOS.xlsx"
 
@@ -72,6 +73,14 @@ MUNICIPIO = {
     "MAICAO": "MAICAO",
     "URIBIA": "URIBIA",
     "DEPARTAMENTAL": "",
+}
+
+# --- Municipio de la I.E -> codigo de la secretaria de educacion ---
+SECRETARIA_POR_MUNICIPIO = {
+    "RIOHACHA": "Sec_Riohacha",
+    "MAICAO": "Sec_Maicao",
+    "URIBIA": "Sec_Uribia",
+    "": "Sec_Dptal",
 }
 
 
@@ -187,17 +196,31 @@ class Command(BaseCommand):
 
     def _obtener_ie(self, nombre, municipio):
         ie = EducationalInstitution.objects.filter(name=nombre).first()
+        secretaria = self._secretaria_de(municipio)
         if ie is None:
             ie = EducationalInstitution.objects.create(
                 code=self._siguiente_codigo(EducationalInstitution, "IE"),
                 name=nombre,
                 city=municipio,
+                secretaria=secretaria,
             )
             return ie, 1
+        campos = []
         if municipio and ie.city != municipio:
             ie.city = municipio
-            ie.save(update_fields=["city"])
+            campos.append("city")
+        if secretaria and ie.secretaria_id != secretaria.pk:
+            ie.secretaria = secretaria
+            campos.append("secretaria")
+        if campos:
+            ie.save(update_fields=campos)
         return ie, 0
+
+    def _secretaria_de(self, municipio):
+        codigo = SECRETARIA_POR_MUNICIPIO.get((municipio or "").strip().upper(), "Sec_Dptal")
+        return CatalogItem.objects.filter(
+            catalog__code="SECRETARIA_EDUCACION", code=codigo
+        ).first()
 
     def _obtener_programa(self, nombre):
         prog = TrainingProgram.objects.filter(name=nombre).first()

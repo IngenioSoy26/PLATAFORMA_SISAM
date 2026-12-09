@@ -35,6 +35,15 @@ class EducationalInstitution(TimeStampedModel, ActivatableModel):
     name = models.CharField("nombre", max_length=220)
     city = models.CharField("ciudad", max_length=120, blank=True)
     address = models.CharField("direccion", max_length=200, blank=True)
+    secretaria = models.ForeignKey(
+        "core.CatalogItem",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="institutions",
+        verbose_name="secretaria de educacion",
+        limit_choices_to={"catalog__code": catalogs.SECRETARIA_EDUCACION},
+    )
 
     class Meta:
         verbose_name = "institucion educativa"
@@ -65,7 +74,6 @@ class TrainingProgram(TimeStampedModel, ActivatableModel):
 
 class Competency(TimeStampedModel, ActivatableModel):
     """Competencia de un programa con horas asociadas."""
-
     program = models.ForeignKey(
         TrainingProgram,
         on_delete=models.CASCADE,

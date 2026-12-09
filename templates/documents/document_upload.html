@@ -65,26 +65,8 @@
           {{ form.secretaria }}
           {% for error in form.secretaria.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
         </div>
-        <div>
-          <label for="{{ form.institution.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.institution.label }}</label>
-          {{ form.institution }}
-          {% for error in form.institution.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
-        </div>
-        <div>
-          <label for="{{ form.program.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.program.label }}</label>
-          {{ form.program }}
-          {% for error in form.program.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
-        </div>
-        <div>
-          <label for="{{ form.grade.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.grade.label }}</label>
-          {{ form.grade }}
-          {% for error in form.grade.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
-        </div>
-        <div>
-          <label for="{{ form.promotion.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.promotion.label }}</label>
-          {{ form.promotion }}
-          <p class="mt-1 text-xs text-slate-400">{{ form.promotion.help_text }}</p>
-          {% for error in form.promotion.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        <div id="cascada" class="contents">
+          {% include "documents/_cascada.html" %}
         </div>
       </div>
 
