@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.catalog.models import EducationalInstitution, Promotion, TrainingProgram
@@ -96,21 +97,40 @@ def document_upload(request):
                     request,
                     f"Documento aprobado y cargado en la carpeta: {nomenclatura}",
                 )
-            elif documento.status == "RECHAZADO":
+                return redirect("documents:document_detail", pk=documento.pk)
+            if documento.status == "RECHAZADO":
                 messages.error(
                     request,
-                    "El documento NO cumple los requisitos minimos. Revisa el detalle.",
+                    "El documento NO cumple los requisitos minimos y no se cargo a la "
+                    "carpeta. Quedo guardado en el historial con estado Rechazado.",
                 )
-            else:
-                messages.warning(
-                    request,
-                    "El documento se cargo, pero requiere revision manual.",
+                return redirect(
+                    f"{reverse('documents:document_upload')}?rechazado={documento.pk}"
                 )
+            messages.warning(
+                request,
+                "El documento se cargo, pero requiere revision manual.",
+            )
             return redirect("documents:document_detail", pk=documento.pk)
         messages.error(request, "Revisa los datos del formulario.")
     else:
         form = DocumentUploadForm()
-    return render(request, "documents/document_upload.html", {"form": form})
+
+    rechazado = None
+    motivos = []
+    if request.GET.get("rechazado"):
+        rechazado = Document.objects.filter(pk=request.GET["rechazado"]).first()
+        if rechazado:
+            motivos = [
+                r.get("mensaje")
+                for r in (rechazado.evaluation_summary or {}).get("reglas", [])
+                if r.get("bloqueante") and not r.get("cumple")
+            ]
+    return render(
+        request,
+        "documents/document_upload.html",
+        {"form": form, "rechazado": rechazado, "motivos": motivos},
+    )
 
 
 @login_required
