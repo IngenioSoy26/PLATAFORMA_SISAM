@@ -45,25 +45,32 @@ def _slug(texto):
 # ---------------------------------------------------------------------------
 # Nomenclatura
 # ---------------------------------------------------------------------------
-PATRON_DEFECTO = "{AA}-{FASE}-{ACTIVIDAD}-{IE}-{PROGRAMA}-{GRADO}"
+PATRON_DEFECTO = "V{AA}-{FASE}-{ACTIVIDAD}-{CODIGO}-{GRADO}-FIC-{FICHA}"
 
 
 def construir_nomenclatura(
     spec, *, vigencia="", institution=None, program=None, grade="",
-    secretaria="", consecutivo=None,
+    secretaria="", consecutivo=None, promotion=None,
 ):
-    """Devuelve la nomenclatura unica y corta del documento (sin extension)."""
+    """Devuelve la nomenclatura unica y corta del documento (sin extension).
+
+    Formato por defecto: V{AA}-{FASE}-{ACTIVIDAD}-{CODIGO}-{GRADO}-FIC-{FICHA}
+    Si no hay ficha, el segmento FIC se omite.
+    """
     actividad = spec.activity
     fase = actividad.phase.abbreviation or actividad.phase.code
     vig = str(vigencia or "")
+    ficha = getattr(promotion, "code", "") or ""
     tokens = {
         "VIGENCIA": vig,
         "AA": vig[2:4] if len(vig) >= 4 else vig,
         "FASE": fase,
         "ACTIVIDAD": actividad.abbreviation or actividad.code,
+        "CODIGO": spec.document_code or "",
         "IE": f"IE{institution.pk:04d}" if institution else "",
         "PROGRAMA": f"PR{program.pk:04d}" if program else "",
         "GRADO": str(grade or ""),
+        "FICHA": ficha,
         "SECRETARIA": _slug(secretaria),
         "CONSECUTIVO": f"{int(consecutivo):03d}" if consecutivo else "",
     }
@@ -72,8 +79,14 @@ def construir_nomenclatura(
         nombre = patron.format(**tokens)
     except (KeyError, ValueError):
         nombre = PATRON_DEFECTO.format(**tokens)
-    nombre = re.sub(r"[_\-\s]{2,}", "-", nombre).strip("-_ ")
-    return nombre.upper()
+
+    # Sin ficha: se quita el segmento FIC (queda mas corto).
+    if not ficha:
+        nombre = re.sub(r"-?FIC(?=[-_]|$)", "-", nombre)
+
+    # Se descartan los segmentos vacios y se unifican separadores.
+    partes = [p for p in re.split(r"[-_\s]+", nombre) if p]
+    return "-".join(partes).upper()
 
 
 def nombre_archivo(spec, **kwargs):

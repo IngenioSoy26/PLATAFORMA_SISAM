@@ -59,6 +59,12 @@
           {{ form.grade }}
           {% for error in form.grade.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
         </div>
+        <div>
+          <label for="{{ form.promotion.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.promotion.label }}</label>
+          {{ form.promotion }}
+          <p class="mt-1 text-xs text-slate-400">{{ form.promotion.help_text }}</p>
+          {% for error in form.promotion.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        </div>
       </div>
 
       <div id="nomenclatura" class="mt-4">

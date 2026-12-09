@@ -39,7 +39,7 @@ class ValidationRuleInline(admin.TabularInline):
 
 @admin.register(DocumentSpec)
 class DocumentSpecAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "activity", "nomenclature", "extension", "is_active")
+    list_display = ("code", "name", "activity", "document_code", "nomenclature", "extension", "is_active")
     list_filter = ("is_active", "extension")
     search_fields = ("code", "name")
     inlines = [ValidationRuleInline]

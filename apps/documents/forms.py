@@ -3,7 +3,7 @@ from django import forms
 from django.utils import timezone
 
 from apps.accounts.forms import SisamFormMixin
-from apps.catalog.models import EducationalInstitution, TrainingProgram
+from apps.catalog.models import EducationalInstitution, Promotion, TrainingProgram
 from apps.core import catalogs
 from apps.core.models import CatalogItem
 
@@ -44,6 +44,12 @@ class DocumentUploadForm(SisamFormMixin, forms.Form):
         label="Grado",
         choices=[("10", "Grado 10"), ("11", "Grado 11")],
     )
+    promotion = forms.ModelChoiceField(
+        label="Ficha",
+        queryset=Promotion.objects.none(),
+        required=False,
+        help_text="Opcional. Si el documento se asocia a una ficha, el nombre incluye FIC-<numero>.",
+    )
     file = forms.FileField(label="Archivo (PDF)")
 
     def __init__(self, *args, **kwargs):
@@ -65,6 +71,14 @@ class DocumentUploadForm(SisamFormMixin, forms.Form):
         )
         self.fields["program"].queryset = (
             TrainingProgram.objects.filter(is_active=True).order_by("name")
+        )
+        self.fields["promotion"].queryset = (
+            Promotion.objects.filter(is_active=True)
+            .select_related("program")
+            .order_by("code")
+        )
+        self.fields["promotion"].label_from_instance = (
+            lambda o: f"{o.code} · {o.program.name}"
         )
         self.aplicar_estilos()
 
@@ -89,6 +103,7 @@ class DocumentUploadForm(SisamFormMixin, forms.Form):
                 program=datos.get("program"),
                 grade=datos.get("grade", ""),
                 secretaria=(datos["secretaria"].name if datos.get("secretaria") else ""),
+                promotion=datos.get("promotion"),
             )
         except (KeyError, TypeError):
             return ""

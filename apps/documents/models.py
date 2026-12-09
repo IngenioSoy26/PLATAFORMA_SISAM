@@ -100,11 +100,20 @@ class DocumentSpec(TimeStampedModel, ActivatableModel):
     implementation_code = models.CharField(
         "codigo del formato", max_length=40, blank=True
     )
+    document_code = models.CharField(
+        "codigo del documento",
+        max_length=12,
+        blank=True,
+        help_text="Sigla corta del documento para la nomenclatura (ej. CIE).",
+    )
     nomenclature = models.CharField(
         "patron de nomenclatura",
         max_length=255,
-        default="{AA}-{FASE}-{ACTIVIDAD}-{IE}-{PROGRAMA}-{GRADO}",
-        help_text="Tokens: {VIGENCIA} {AA} {FASE} {ACTIVIDAD} {IE} {PROGRAMA} {GRADO} {SECRETARIA} {CONSECUTIVO}",
+        default="V{AA}-{FASE}-{ACTIVIDAD}-{CODIGO}-{GRADO}-FIC-{FICHA}",
+        help_text=(
+            "Tokens: {VIGENCIA} {AA} {FASE} {ACTIVIDAD} {CODIGO} {GRADO} {FICHA} "
+            "{IE} {PROGRAMA} {SECRETARIA} {CONSECUTIVO}"
+        ),
     )
     extension = models.CharField("extension esperada", max_length=10, default="pdf")
     requires_ocr = models.BooleanField("permite OCR si es escaneado", default=True)

@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from apps.catalog.models import EducationalInstitution, TrainingProgram
+from apps.catalog.models import EducationalInstitution, Promotion, TrainingProgram
 
 from .forms import DocumentUploadForm
 from .models import Document, DocumentSpec
@@ -63,6 +63,7 @@ def document_upload(request):
                 program=datos["program"],
                 grade=datos["grade"],
                 secretaria=secretaria,
+                promotion=datos.get("promotion"),
             )
             documento = Document.objects.filter(
                 spec=spec,
@@ -70,6 +71,7 @@ def document_upload(request):
                 institution=datos["institution"],
                 program=datos["program"],
                 grade=datos["grade"],
+                promotion=datos.get("promotion"),
             ).first() or Document(spec=spec)
 
             archivo = datos["file"]
@@ -79,6 +81,7 @@ def document_upload(request):
             documento.institution = datos["institution"]
             documento.program = datos["program"]
             documento.grade = datos["grade"]
+            documento.promotion = datos.get("promotion")
             documento.file = archivo
             documento.original_name = archivo.name
             documento.size = archivo.size
@@ -166,12 +169,16 @@ def nomenclature_preview(request):
         program = TrainingProgram.objects.filter(
             pk=request.POST.get("program") or 0
         ).first()
+        promotion = Promotion.objects.filter(
+            pk=request.POST.get("promotion") or 0
+        ).first()
         nomenclatura = nombre_archivo(
             spec,
             vigencia=request.POST.get("vigencia", ""),
             institution=institution,
             program=program,
             grade=request.POST.get("grade", ""),
+            promotion=promotion,
         )
     return render(
         request,
