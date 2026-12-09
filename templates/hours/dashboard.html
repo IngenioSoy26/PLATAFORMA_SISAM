@@ -71,7 +71,7 @@
 {# ============================ TARJETAS KPI ============================ #}
 <section class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
   {# Cumplimiento #}
-  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-purple to-sena-cyan"></span>
     <div class="flex items-start justify-between">
       <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-purple/10 text-sena-purple">
@@ -86,7 +86,7 @@
   </div>
 
   {# Horas aprobadas #}
-  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-green to-sena-greenDark"></span>
     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-green/10 text-sena-greenDark">
       <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -97,7 +97,7 @@
   </div>
 
   {# Por revisar #}
-  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-yellow to-amber-500"></span>
     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-yellow/20 text-amber-600">
       <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -108,7 +108,7 @@
   </div>
 
   {# Fichas activas #}
-  <div class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sena-cyan to-sky-500"></span>
     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sena-cyan/20 text-sky-600">
       <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4z"/></svg>
@@ -121,7 +121,7 @@
 
 {# ============================ FILA DE GRAFICOS 1 ============================ #}
 <section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:col-span-2">
     <div class="mb-4 flex items-center justify-between">
       <div>
         <h2 class="text-base font-bold text-sena-blue">Tendencia de horas</h2>
@@ -131,7 +131,7 @@
     <div class="h-72"><canvas id="chart-tendencia"></canvas></div>
   </div>
 
-  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <h2 class="text-base font-bold text-sena-blue">Estado de los reportes</h2>
     <p class="text-xs text-slate-500">Distribución del periodo {{ periodo }}.</p>
     <div class="mt-4 h-52"><canvas id="chart-estados"></canvas></div>
@@ -152,13 +152,13 @@
 
 {# ============================ FILA DE GRAFICOS 2 ============================ #}
 <section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <h2 class="text-base font-bold text-sena-blue">Ranking de instructores</h2>
     <p class="text-xs text-slate-500">Cumplimiento del contrato (horas aprobadas / horas comprometidas).</p>
     <div class="mt-4 h-72"><canvas id="chart-ranking"></canvas></div>
   </div>
 
-  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <h2 class="text-base font-bold text-sena-blue">Carga semanal por día</h2>
     <p class="text-xs text-slate-500">Horas programadas en el horario, sin domingos ni festivos.</p>
     <div class="mt-4 h-72"><canvas id="chart-carga"></canvas></div>
@@ -168,7 +168,7 @@
 {# ============================ ALERTAS Y AVANCE POR FICHA ============================ #}
 <section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
   {# Alertas #}
-  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
     <div class="flex items-center justify-between">
       <h2 class="text-base font-bold text-sena-blue">Alertas de decisión</h2>
       <span class="rounded-full bg-sena-blue px-2.5 py-0.5 text-xs font-bold text-white">{{ alertas|length }}</span>
@@ -198,7 +198,7 @@
   </div>
 
   {# Avance por ficha #}
-  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:col-span-2">
     <h2 class="text-base font-bold text-sena-blue">Avance del plan de trabajo por ficha</h2>
     <p class="text-xs text-slate-500">Horas ejecutadas frente a las asignadas. Las fichas con menor avance aparecen primero.</p>
 
@@ -225,7 +225,7 @@
 </section>
 
 {# ============================ TABLA DE RANKING ============================ #}
-<section class="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+<section class="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm ring-1 ring-slate-100">
   <div class="flex items-center justify-between px-5 py-4">
     <h2 class="text-base font-bold text-sena-blue">Detalle por instructor</h2>
     <span class="text-xs text-slate-500">{{ ranking|length }} instructores · periodo {{ periodo }}</span>
