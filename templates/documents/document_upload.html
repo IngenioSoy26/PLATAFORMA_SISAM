@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Cargar documento · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'documents:document_list' %}" class="text-xs font-medium text-sena-greenDark hover:underline">&larr; Gestión documental</a>
+  <h1 class="mt-1 text-2xl font-bold text-sena-blue">Cargar documento</h1>
+  <p class="text-sm text-slate-600">Selecciona el documento y su ubicación. La plataforma evaluará si cumple los requisitos mínimos antes de aceptarlo en la carpeta.</p>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  {% csrf_token %}
+
+  <div class="space-y-6 lg:col-span-2">
+
+    {% if form.non_field_errors %}
+      <div class="rounded-lg border-l-4 border-red-500 bg-white px-4 py-3 text-sm text-red-600 shadow-sm">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div id="ubicacion"
+         class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100"
+         hx-post="{% url 'documents:nomenclature' %}"
+         hx-trigger="change"
+         hx-target="#nomenclatura"
+         hx-swap="innerHTML"
+         hx-include="closest form">
+      <h2 class="mb-4 text-base font-semibold text-sena-blue">Documento y ubicación (carpeta)</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label for="{{ form.spec.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.spec.label }}</label>
+          {{ form.spec }}
+          {% for error in form.spec.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.vigencia.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.vigencia.label }}</label>
+          {{ form.vigencia }}
+          {% for error in form.vigencia.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.secretaria.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.secretaria.label }}</label>
+          {{ form.secretaria }}
+          {% for error in form.secretaria.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.institution.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.institution.label }}</label>
+          {{ form.institution }}
+          {% for error in form.institution.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.program.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.program.label }}</label>
+          {{ form.program }}
+          {% for error in form.program.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.grade.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.grade.label }}</label>
+          {{ form.grade }}
+          {% for error in form.grade.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div id="nomenclatura" class="mt-4">
+        {% include "documents/_nomenclature.html" with nomenclatura="" spec=None %}
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
+      <h2 class="mb-4 text-base font-semibold text-sena-blue">Archivo</h2>
+      <label for="{{ form.file.id_for_label }}" class="mb-1 block text-xs font-semibold text-slate-500">{{ form.file.label }}</label>
+      {{ form.file }}
+      <p class="mt-1 text-xs text-slate-400">Solo PDF (máximo 15 MB). Puede ser un PDF digital o escaneado.</p>
+      {% for error in form.file.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+    </div>
+  </div>
+
+  <aside>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-slate-100">
+      <button type="submit" class="btn-sena w-full">Cargar y evaluar</button>
+      <a href="{% url 'documents:document_list' %}"
+         class="mt-3 block w-full rounded-full border border-slate-300 px-4 py-2 text-center text-sm font-semibold text-slate-600 hover:bg-sena-gray">
+        Cancelar
+      </a>
+      <div class="mt-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
+        <p class="font-semibold text-slate-600">Requisitos evaluados automáticamente</p>
+        <ul class="mt-2 space-y-1">
+          <li>Formato y tamaño del PDF.</li>
+          <li>Campos del formato diligenciados.</li>
+          <li>Firmas mínimas exigidas.</li>
+          <li>Fecha dentro de la vigencia.</li>
+          <li>Coincidencia con la I.E, programa y vigencia.</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% if nomenclatura %}
+  <div class="rounded-xl border border-sena-green/40 bg-sena-green/5 px-4 py-3">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nomenclatura del documento</p>
+    <p class="mt-1 break-all font-mono text-sm font-semibold text-sena-greenDark">{{ nomenclatura }}</p>
+    {% if spec %}
+      <p class="mt-1 text-xs text-slate-500">
+        {{ spec.activity.phase.code }} / {{ spec.activity.name }} · {{ spec.name }}
+      </p>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 text-xs text-slate-500">
+    Selecciona el documento y su ubicación (I.E, programa, grado) para ver la nomenclatura estándar del archivo.
+  </div>
+{% endif %}

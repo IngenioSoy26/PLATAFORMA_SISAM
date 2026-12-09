@@ -64,6 +64,7 @@
         {% endif %}
         <a href="{% url 'hours:schedule' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Horario</a>
         <a href="{% url 'hours:report_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Reportes</a>
+        <a href="{% url 'documents:document_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Documentos</a>
         <a href="{% url 'hours:contract_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Instructores</a>
         {% if puede_revisar %}
           <a href="{% url 'hours:review_list' %}" class="rounded-lg px-3 py-2 font-medium text-sena-blue hover:bg-sena-gray">Revisión</a>

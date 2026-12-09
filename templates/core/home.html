@@ -23,7 +23,7 @@
 
   {% if puede_gestionar_usuarios %}
   <a href="{% url 'accounts:user_list' %}"
-     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+     class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sena-green/50 hover:shadow-md">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-sena-blue">Cuentas</h2>
       <span class="rounded-full bg-sena-green px-3 py-1 text-xs font-semibold text-white">Usuarios</span>
@@ -33,7 +33,7 @@
   {% endif %}
 
   <a href="{% url 'hours:schedule' %}"
-     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+     class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sena-green/50 hover:shadow-md">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-sena-blue">Manejo de horas</h2>
       <span class="rounded-full bg-sena-green px-3 py-1 text-xs font-semibold text-white">Horario</span>
@@ -42,7 +42,7 @@
   </a>
 
   <a href="{% url 'hours:report_list' %}"
-     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+     class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sena-green/50 hover:shadow-md">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-sena-blue">Reporte mensual</h2>
       <span class="rounded-full bg-sena-green px-3 py-1 text-xs font-semibold text-white">Horas</span>
@@ -51,7 +51,7 @@
   </a>
 
   <a href="{% url 'hours:contract_list' %}"
-     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+     class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sena-green/50 hover:shadow-md">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-sena-blue">Instructores y contratos</h2>
       <span class="rounded-full bg-sena-green px-3 py-1 text-xs font-semibold text-white">Coordinador</span>
@@ -59,17 +59,17 @@
     <p class="mt-2 text-sm text-slate-600">Contrato y fichas asignadas a cada instructor.</p>
   </a>
 
-  <a href="#"
-     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+  <a href="{% url 'documents:document_list' %}"
+     class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sena-green/50 hover:shadow-md">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-sena-blue">Gestión documental</h2>
-      <span class="rounded-full bg-sena-cyan px-3 py-1 text-xs font-semibold text-sena-blue">Próximamente</span>
+      <span class="rounded-full bg-sena-green px-3 py-1 text-xs font-semibold text-white">Documentos</span>
     </div>
-    <p class="mt-2 text-sm text-slate-600">Carga, versiones y evaluación automática de documentos.</p>
+    <p class="mt-2 text-sm text-slate-600">Carga por carpeta con evaluación automática del documento.</p>
   </a>
 
   <a href="{% url 'admin:index' %}"
-     class="group rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+     class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sena-green/50 hover:shadow-md">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-sena-blue">Configuración</h2>
       <span class="rounded-full bg-sena-blue px-3 py-1 text-xs font-semibold text-white">Sistema</span>

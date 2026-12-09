@@ -1,0 +1,13 @@
+{% if documento.aprobado_con_advertencias %}
+  <span class="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">Aprobado con avisos</span>
+{% elif documento.status == "APROBADO" %}
+  <span class="rounded-full bg-sena-green px-2 py-0.5 text-xs font-semibold text-white">Aprobado</span>
+{% elif documento.status == "REVISION" %}
+  <span class="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">Requiere revisión</span>
+{% elif documento.status == "RECHAZADO" %}
+  <span class="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">Rechazado</span>
+{% elif documento.status == "EVALUANDO" %}
+  <span class="rounded-full bg-sena-blue px-2 py-0.5 text-xs font-semibold text-white">Evaluando</span>
+{% else %}
+  <span class="rounded-full bg-slate-400 px-2 py-0.5 text-xs font-semibold text-white">Pendiente</span>
+{% endif %}

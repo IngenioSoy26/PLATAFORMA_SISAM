@@ -1,25 +1,54 @@
 from django.contrib import admin
 
-from .models import Document, DocumentEvaluation, DocumentType, ValidationRule
+from .models import (
+    Activity,
+    Document,
+    DocumentEvaluation,
+    DocumentSpec,
+    Phase,
+    ValidationRule,
+)
+
+
+class ActivityInline(admin.TabularInline):
+    model = Activity
+    extra = 0
+    fields = ("code", "abbreviation", "name", "sort_order", "grades", "is_active")
+
+
+@admin.register(Phase)
+class PhaseAdmin(admin.ModelAdmin):
+    list_display = ("code", "abbreviation", "name", "sort_order", "grades", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("code", "name")
+    inlines = [ActivityInline]
+
+
+@admin.register(Activity)
+class ActivityAdmin(admin.ModelAdmin):
+    list_display = ("code", "abbreviation", "name", "phase", "sort_order", "is_active")
+    list_filter = ("phase", "is_active")
+    search_fields = ("code", "name")
 
 
 class ValidationRuleInline(admin.TabularInline):
     model = ValidationRule
     extra = 0
+    fields = ("kind", "parameter", "message", "is_blocking", "is_active")
 
 
-@admin.register(DocumentType)
-class DocumentTypeAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "requires_ocr", "is_active")
-    list_filter = ("is_active", "requires_ocr")
-    search_fields = ("name", "code")
+@admin.register(DocumentSpec)
+class DocumentSpecAdmin(admin.ModelAdmin):
+    list_display = ("code", "name", "activity", "nomenclature", "extension", "is_active")
+    list_filter = ("is_active", "extension")
+    search_fields = ("code", "name")
     inlines = [ValidationRuleInline]
 
 
 @admin.register(ValidationRule)
 class ValidationRuleAdmin(admin.ModelAdmin):
-    list_display = ("document_type", "kind", "is_blocking", "is_active")
-    list_filter = ("document_type", "kind", "is_active")
+    list_display = ("document_spec", "kind", "is_blocking", "is_active")
+    list_filter = ("document_spec", "kind", "is_active")
 
 
 class DocumentEvaluationInline(admin.StackedInline):
@@ -31,8 +60,10 @@ class DocumentEvaluationInline(admin.StackedInline):
 
 @admin.register(Document)
 class DocumentAdmin(admin.ModelAdmin):
-    list_display = ("original_name", "owner", "document_type", "status", "size", "created_at")
-    list_filter = ("status", "document_type")
-    search_fields = ("original_name", "owner__username")
-    readonly_fields = ("ocr_text", "evaluation_summary", "size", "mime_type")
+    list_display = ("nomenclature", "spec", "owner", "status", "size", "created_at")
+    list_filter = ("status", "spec")
+    search_fields = ("nomenclature", "original_name", "owner__username")
+    readonly_fields = (
+        "ocr_text", "evaluation_summary", "size", "mime_type", "nomenclature",
+    )
     inlines = [DocumentEvaluationInline]

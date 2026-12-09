@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión documental · {{ sisam_app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-sena-blue">Gestión documental</h1>
+    <p class="text-sm text-slate-600">Carga de documentos por carpeta con evaluación automática.</p>
+  </div>
+  <a href="{% url 'documents:document_upload' %}" class="btn-sena text-sm">Cargar documento</a>
+</div>
+
+<div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-100">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total</p>
+    <p class="mt-1 text-2xl font-bold text-sena-blue">{{ resumen.total }}</p>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-100">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Aprobados</p>
+    <p class="mt-1 text-2xl font-bold text-sena-greenDark">{{ resumen.aprobados }}</p>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-100">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Rechazados</p>
+    <p class="mt-1 text-2xl font-bold text-red-600">{{ resumen.rechazados }}</p>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-100">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">En revisión</p>
+    <p class="mt-1 text-2xl font-bold text-amber-600">{{ resumen.revision }}</p>
+  </div>
+</div>
+
+<form method="get" class="no-print mb-4 flex flex-wrap items-end gap-2">
+  <div class="min-w-[260px] flex-1">
+    <label for="documento" class="mb-1 block text-xs font-semibold text-slate-500">Documento</label>
+    <select id="documento" name="documento"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600">
+      <option value="">Todos</option>
+      {% for s in specs %}
+        <option value="{{ s.pk }}" {% if s.pk|stringformat:"s" == spec_id %}selected{% endif %}>
+          {{ s.activity.phase.code }} / {{ s.activity.name }} · {{ s.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="estado" class="mb-1 block text-xs font-semibold text-slate-500">Estado</label>
+    <select id="estado" name="estado"
+            class="rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in estados %}
+        <option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn-sena text-sm">Filtrar</button>
+</form>
+
+<div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm ring-1 ring-slate-100">
+  <div class="border-b border-slate-100 px-5 py-3">
+    <h2 class="text-base font-semibold text-sena-blue">Listado · {{ documentos|length }} documento(s)</h2>
+  </div>
+  <table class="w-full text-left text-sm">
+    <thead class="bg-sena-gray text-xs uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="px-4 py-3">Nomenclatura</th>
+        <th class="px-4 py-3">Documento</th>
+        <th class="px-4 py-3">Ubicación</th>
+        <th class="px-4 py-3 text-center">Estado</th>
+        <th class="px-4 py-3">Fecha</th>
+        <th class="px-4 py-3"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for d in documentos %}
+        <tr class="hover:bg-sena-gray/50">
+          <td class="px-4 py-3 font-mono text-xs font-semibold text-sena-blue">{{ d.nomenclature|default:"—" }}</td>
+          <td class="px-4 py-3">
+            <span class="block font-medium text-slate-700">{{ d.spec.name }}</span>
+            <span class="text-xs text-slate-400">{{ d.spec.activity.phase.code }} / {{ d.spec.activity.name }}</span>
+          </td>
+          <td class="px-4 py-3 text-slate-600">
+            <span class="block">{{ d.institution.name|default:"—" }}</span>
+            <span class="text-xs text-slate-400">{{ d.program.name|default:"—" }} · Grado {{ d.grade|default:"—" }} · {{ d.vigencia }}</span>
+          </td>
+          <td class="px-4 py-3 text-center">
+            {% include "documents/_status_badge.html" with documento=d %}
+          </td>
+          <td class="px-4 py-3 text-slate-600">{{ d.created_at|date:"d/m/Y H:i" }}</td>
+          <td class="px-4 py-3 text-right">
+            <a href="{% url 'documents:document_detail' d.pk %}"
+               class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-sena-blue hover:bg-sena-gray">
+              Ver detalle
+            </a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">
+            Aún no hay documentos cargados.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
